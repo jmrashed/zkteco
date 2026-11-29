@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./src/Assets/header-v2.1.0.png" alt="ZKTeco for Laravel: talk to ZKTeco attendance devices from PHP over UDP" width="100%">
+  <img src="./src/Assets/header-v2.1.1.png" alt="ZKTeco for Laravel: talk to ZKTeco attendance devices from PHP over UDP" width="100%">
 </p>
 
 <p align="center">
@@ -10,6 +10,8 @@
 </p>
 
 A PHP library, with Laravel support, for ZKTeco attendance devices (fingerprint, face recognition and RFID). It talks to the device directly from your server over UDP, with no extra desktop software.
+
+📖 **[Read the full documentation](https://jmrashed.github.io/blogs/zkteco-laravel-package-documentation/)**: setup, every main feature, a Laravel sync example and troubleshooting.
 
 ## Project statistics
 
@@ -23,6 +25,7 @@ These badges are live, so the numbers update automatically.
 
 ## Contents
 
+- [Full documentation](https://jmrashed.github.io/blogs/zkteco-laravel-package-documentation/)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -51,7 +54,7 @@ Support varies between device models and firmware. Test against your own device 
 - Laravel 11, 12 or 13 if used in Laravel (the core library does not depend on Laravel)
 - Network access to the device over UDP (default port `4370`)
 
-> The `main` branch is tested on PHP 8.1 to 8.5. The PHP 8.5 and Laravel 13 update was made after the `v2.1.0` tag and is not in a tagged release yet.
+> Tests run on PHP 8.1 to 8.5 on Linux.
 
 ## Installation
 
@@ -791,6 +794,7 @@ $monitor->start();
 
 - The device protocol has no server-side date filter or limit, so the full attendance log is always downloaded.
 - Some newer devices, such as the SpeedFace-V5L, can return incorrectly parsed attendance records (issues [#7](https://github.com/jmrashed/zkteco/issues/7) and [#12](https://github.com/jmrashed/zkteco/issues/12)). See `getSanitizedAttendance()`.
+- Real-time event monitoring does not work on Windows, because PHP on Windows does not define `MSG_DONTWAIT`.
 - The user group record layout has not been verified against a physical device capture.
 
 ## Changelog

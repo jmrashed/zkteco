@@ -1,6 +1,26 @@
 # Change log
 All notable changes to `jmrashed/zkteco` will be documented in this file
 
+## Version 2.1.1 at 29 November 2026
+### What's Changed
+#### 🐛 Bug Fixes
+- **FIXED**: Card numbers with an odd number of hexadecimal digits were written incorrectly by `setUser()` / `updateUser()`, for example `1016618` was stored as `33578` (#29, thanks @ChandanShakya)
+- **FIXED**: `getUser()` no longer returns `cardno` with a trailing space, which made `setUser()` reject it and broke `setUserRole()` (#29)
+- **FIXED**: Event monitoring now polls in 1-second slices so that its timeout is followed more closely
+
+#### ⚠️ Upgrade note
+- `cardno` from `getUser()` is now a 10-character zero-padded string without a trailing space. Update any code that compares the old format. Check card numbers written with earlier versions.
+
+#### 🔧 Maintenance
+- Tests now run on PHP 8.1 to 8.5; PHPUnit 11/12 and PHPStan 2 are allowed for development
+- Removed the unused `orchestra/testbench` development dependency and fixed outdated tests
+
+#### 📚 Documentation
+- New README, header image and [full documentation](https://jmrashed.github.io/blogs/zkteco-laravel-package-documentation/)
+
+#### Known issue
+- Real-time event monitoring fails on Windows because `MSG_DONTWAIT` is not defined there
+
 ## Version 2.1.0 at 25 July 2026
 ### What's Changed
 #### 🐛 Bug Fixes
