@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./src/Assets/header.png" alt="ZKTeco for Laravel: talk to ZKTeco attendance devices from PHP over UDP" width="100%">
+  <img src="./src/Assets/header-v2.1.0.png" alt="ZKTeco for Laravel: talk to ZKTeco attendance devices from PHP over UDP" width="100%">
 </p>
 
 <p align="center">
