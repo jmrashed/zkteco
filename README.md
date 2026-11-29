@@ -1,143 +1,106 @@
-<img src="./src/Assets/header.png">
+<p align="center">
+  <img src="./src/Assets/header.png" alt="ZKTeco for Laravel: talk to ZKTeco attendance devices from PHP over UDP" width="100%">
+</p>
 
-![Packagist Downloads](https://img.shields.io/packagist/dt/jmrashed/zkteco)
-![GitHub stars](https://img.shields.io/github/stars/jmrashed/zkteco)
-![GitHub forks](https://img.shields.io/github/forks/jmrashed/zkteco)
-![License](https://img.shields.io/github/license/jmrashed/zkteco)
-![Latest Stable Version](https://img.shields.io/packagist/v/jmrashed/zkteco)
-![GitHub issues](https://img.shields.io/github/issues/jmrashed/zkteco)
-![GitHub closed issues](https://img.shields.io/github/issues-closed/jmrashed/zkteco)
-![GitHub pull requests](https://img.shields.io/github/issues-pr/jmrashed/zkteco)
-![GitHub closed pull requests](https://img.shields.io/github/issues-pr-closed/jmrashed/zkteco)
+<p align="center">
+  <a href="https://packagist.org/packages/jmrashed/zkteco"><img src="https://img.shields.io/packagist/v/jmrashed/zkteco?label=stable" alt="Latest stable version"></a>
+  <a href="https://github.com/jmrashed/zkteco/actions/workflows/tests.yml"><img src="https://github.com/jmrashed/zkteco/actions/workflows/tests.yml/badge.svg?branch=main" alt="Test status"></a>
+  <img src="https://img.shields.io/packagist/dependency-v/jmrashed/zkteco/php" alt="Required PHP version">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jmrashed/zkteco" alt="License"></a>
+</p>
 
+A PHP library, with Laravel support, for ZKTeco attendance devices (fingerprint, face recognition and RFID). It talks to the device directly from your server over UDP, with no extra desktop software.
 
+## Project statistics
 
+These badges are live, so the numbers update automatically.
 
-> **⚠️ Version 2.0.0 Notice**: This major release includes breaking changes with a complete architectural refactor. See [CHANGELOG](CHANGELOG.md) for migration guide.
+| Packagist | GitHub |
+|---|---|
+| ![Total downloads](https://img.shields.io/packagist/dt/jmrashed/zkteco?label=total%20downloads) | ![Stars](https://img.shields.io/github/stars/jmrashed/zkteco) ![Forks](https://img.shields.io/github/forks/jmrashed/zkteco) |
+| ![Monthly downloads](https://img.shields.io/packagist/dm/jmrashed/zkteco?label=monthly%20downloads) | ![Open issues](https://img.shields.io/github/issues/jmrashed/zkteco) ![Closed issues](https://img.shields.io/github/issues-closed/jmrashed/zkteco) |
+| ![Daily downloads](https://img.shields.io/packagist/dd/jmrashed/zkteco?label=daily%20downloads) | ![Open pull requests](https://img.shields.io/github/issues-pr/jmrashed/zkteco) ![Closed pull requests](https://img.shields.io/github/issues-pr-closed/jmrashed/zkteco) |
 
-This Laravel package provides convenient functions for interacting with ZKTeco devices, allowing seamless communication with attendance devices (such as fingerprint, face recognition, or RFID) using UDP protocol. It simplifies the process of reading and writing data directly to these devices from a web server without the need for additional programs.
+## Contents
 
-With this package, you can easily perform various activities with ZKTeco devices, such as retrieving attendance logs, setting user data, enabling or disabling device functions, and more, all within your Laravel application.
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [API reference](#api-reference)
+- [Enhanced user management](#enhanced-user-management)
+- [Advanced device management](#advanced-device-management)
+- [Known limitations](#known-limitations)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
 
-Designed as a class-based library, you can simply create an object of the provided class and utilize its functions to interact with ZKTeco devices effortlessly.
+## Features
 
-Key features include:
+- **Attendance:** read, filter by date range or limit, and clear attendance logs
+- **Users:** create, update and remove users, and manage user groups
+- **Biometrics:** work with fingerprint and face templates
+- **Device:** read device information, set the time, restart, and write to the LCD
+- **Door and events:** door control and real-time event monitoring
 
-- Reading and writing data to attendance devices using UDP protocol.
-- Seamless communication between web servers and attendance devices.
-- Simplified implementation for activities such as retrieving attendance logs, setting user data, and managing device functions.
-- Integration with Laravel framework for easy usage and compatibility.
+Support varies between device models and firmware. Test against your own device before using it in production.
 
+## Requirements
 
-Experience streamlined communication and management of ZKTeco devices directly from your Laravel application with this ZKTeco Laravel package.
+- PHP 8.1 or later, with the `sockets` extension
+- Laravel 11, 12 or 13 if used in Laravel (the core library does not depend on Laravel)
+- Network access to the device over UDP (default port `4370`)
 
- 
-
-The `jmrashed/zkteco` package provides easy to use functions to ZKTeco Device activities.
-
-## Prerequisites
-
-- PHP 8.1 - 8.5
-- Laravel 11, 12, or 13 (if used as a Laravel package; the core library itself has no Laravel dependency)
-- Access to the `Jmrashed\Zkteco\Lib\ZKTeco` class
-- Knowledge of the ZKTeco device IP address and port (if different from the default)
+> The `main` branch is tested on PHP 8.1 to 8.5. The PHP 8.5 and Laravel 13 update was made after the `v2.1.0` tag and is not in a tagged release yet.
 
 ## Installation
 
-To use the ZKTeco library, you need to include it in your PHP project. You can install it via Composer:
 ```bash
 composer require jmrashed/zkteco
 ```
 
-## Enabling PHP Sockets
-
-This guide outlines the steps to enable PHP sockets on your server. Sockets are essential for establishing communication channels between different processes or computers over a network.
-
-### Prerequisites
-
-- PHP installed on your server
-- Access to the `php.ini` configuration file
-- Basic knowledge of server administration
-
-### Steps
-
-1. **Check PHP Installation**: Verify that PHP is installed on your server by running `php -v` in your terminal or command prompt.
-
-2. **Enable Sockets Extension**: Edit the `php.ini` file to enable the sockets extension. Find the following line:
+If the `sockets` extension is disabled, enable it in `php.ini`:
 
 ```ini
-;extension=sockets
+extension=sockets
 ```
 
-Remove the semicolon at the beginning of the line to uncomment it:
+Restart PHP or your web server, then check it with `php -m`. The command line and web server can use different `php.ini` files. If a firewall sits between the server and the device, allow UDP traffic on the device port.
 
-```ini
-    extension=sockets
-```
+Upgrading from 1.x? Read the [CHANGELOG](CHANGELOG.md) first.
 
-3. **Restart Web Server**: After editing `php.ini`, restart your web server to apply the changes. Use the appropriate command based on your server software (e.g., Apache, Nginx).
+## Quick start
 
-4. **Verify Installation**: Create a PHP file (e.g., `test.php`) with the following contents:
-
-    ```php
-    <?php
-    if (function_exists('socket_create')) {
-        echo "Sockets extension is enabled.";
-    } else {
-        echo "Sockets extension is not enabled.";
-    }
-    ```
-
-    Access this file through your web browser to verify that the sockets extension is enabled.
-
-5. **Firewall Configuration (if necessary)**: If you're using a firewall, ensure it allows connections on the socket port (default: 80).
-
-6. **Test Socket Communication**: Implement socket communication logic in your PHP scripts to test the functionality. See the provided PHP example for creating a socket connection.
-
-### Example Usage
-
-Include the steps outlined in this guide in your server setup documentation to ensure proper configuration and enable PHP sockets for your applications.
-
-
-
-## Usage of ZKTeco
-
-1. The provided PHP code snippet seems to demonstrate the usage of the ZKTeco library, specifically for interacting with ZKTeco devices, likely for biometric attendance or access control systems. Let's elaborate on the code:
-
--   **Importing the ZKTeco Library:**
 ```php
-use Jmrashed\Zkteco\Lib\ZKTeco;
-```
-This line imports the ZKTeco class from the Jmrashed\Zkteco\Lib namespace. This class likely contains the functionality to communicate with ZKTeco devices.
--   **Instantiating the ZKTeco Object::**
-```php
-$zk = new ZKTeco('192.168.1.201');
-```
-Here, an instance of the `ZKTeco` class is created with the IP address `192.168.1.201`. This likely establishes a connection to the `ZKTeco` device at that IP address. Optionally, you can specify the port number as the second parameter if it's different from the default port `4370`.
+use JmrashedZktecoLibZKTeco;
 
--   **Alternative Instantiation with Port::**
-```php
-// Using IP address and port
-$zk = new ZKTeco('192.168.1.201', 8080);
+$zk = new ZKTeco('192.168.1.201'); // optional second argument: port (default 4370)
+
+if ($zk->connect()) {
+    $zk->disableDevice();
+
+    $attendance = $zk->getAttendance();
+
+    $zk->enableDevice();
+    $zk->disconnect();
+}
 ```
-This is an alternative way to instantiate the `ZKTeco` object, where both the IP address (`192.168.1.201`) and port number (`8080`) are provided explicitly.
 
- 
-# Calling ZKTeco Methods
+## API reference
 
-## 1. Connect to Device
+### 1. Connect to Device
 ```php
 // Connect to the ZKTeco device
 // Returns a boolean indicating whether the connection was successful
 $connected = $zk->connect();
 ```
-## 2. Disconnect from Device
+### 2. Disconnect from Device
 ```php
 // Disconnect from the ZKTeco device
 // Returns a boolean indicating whether the disconnection was successful
 $disconnected = $zk->disconnect();
 ```
-## 3. Enable Device
+### 3. Enable Device
 ```php
 // Enable the ZKTeco device
 // Returns a boolean or mixed value indicating whether the device was enabled
@@ -145,7 +108,7 @@ $disconnected = $zk->disconnect();
 $enabled = $zk->enableDevice();
 ```
 Note: It's important to call the enableDevice() method after any read or write operation on the device.
-## 4. Disable Device
+### 4. Disable Device
 ```php
 // Disable the ZKTeco device
 // Returns a boolean or mixed value indicating whether the device was disabled
@@ -153,78 +116,70 @@ Note: It's important to call the enableDevice() method after any read or write o
 $disabled = $zk->disableDevice();
 ```
 
-## 5. Device Version
+### 5. Device Version
 ```php
 // Get the firmware version of the ZKTeco device
 // Returns a boolean or mixed value containing the device version information
 $version = $zk->version();
 ```
 
-
-## 6. Device OS Version
+### 6. Device OS Version
 ```php
 // Get the operating system version of the ZKTeco device
 // Returns a boolean or mixed value containing the device OS version information
 $osVersion = $zk->osVersion(); 
 ```
 
-
-## 7. Power Off
+### 7. Power Off
 ```php
 // Turn off the ZKTeco device
 // Returns a boolean or mixed value indicating whether the device shutdown was successful
 $shutdown = $zk->shutdown();
 ```
 
-
-## 8. Restart
+### 8. Restart
 ```php
 // Restart the ZKTeco device
 // Returns a boolean or mixed value indicating whether the device restart was successful
 $restart = $zk->restart();
 ```
 
-## 9. Sleep
+### 9. Sleep
 ```php
 // Put the ZKTeco device into sleep mode
 // Returns a boolean or mixed value indicating whether the device entered sleep mode
 $sleep = $zk->sleep();
 ```
 
-## 10. Resume
+### 10. Resume
 ```php
 // Resume the ZKTeco device from sleep mode
 // Returns a boolean or mixed value indicating whether the device resumed from sleep mode
 $resume = $zk->resume();
 ```
 
-## 11. Voice Test
+### 11. Voice Test
 ```php
 // Test the voice functionality of the ZKTeco device by saying "Thank you"
 // Returns a boolean or mixed value indicating whether the voice test was successful
 $voiceTest = $zk->testVoice();
 ```
 
-
-## 12. Platform
+### 12. Platform
 ```php
 // Get the platform information of the ZKTeco device
 // Returns a boolean or mixed value containing the platform information
 $platform = $zk->platform();
 ```
 
-
-## 13. Firmware Version
+### 13. Firmware Version
 ```php
 // Get the firmware version of the ZKTeco device
 // Returns a boolean or mixed value containing the firmware version information
 $fmVersion = $zk->fmVersion();
 ```
 
-
-
-
-## 14. Work Code
+### 14. Work Code
 ```php
 // Get the work code information of the ZKTeco device
 // Returns a boolean or mixed value containing the work code information
@@ -232,9 +187,7 @@ $workCode = $zk->workCode();
 
 ```
 
-
-
-## 15. Device Name
+### 15. Device Name
 ```php
 // Get the name of the ZKTeco device
 // Returns a boolean or mixed value containing the device name information
@@ -242,8 +195,7 @@ $deviceName = $zk->deviceName();
 
 ```
 
-
-## 16. Get Device Time
+### 16. Get Device Time
 ```php
 // Get the current time of the ZKTeco device
 // Returns a boolean or mixed value containing the device time information
@@ -252,8 +204,7 @@ $deviceTime = $zk->getTime();
 
 ```
 
-
-## 17. Set Device Time
+### 17. Set Device Time
 ```php
 // Set the time of the ZKTeco device
 // Parameters:
@@ -262,15 +213,14 @@ $deviceTime = $zk->getTime();
 $setTimeResult = $zk->setTime($timeString);
 ```
 
-
-## 18. Get Users
+### 18. Get Users
 ```php
 // Get the list of users stored in the ZKTeco device
 // Returns an array containing user information
 $users = $zk->getUser();
 ```
 
-## 19. Set Users
+### 19. Set Users
 ```php
 // Set a user in the ZKTeco device
 // Parameters:
@@ -284,7 +234,7 @@ $users = $zk->getUser();
 $setUserResult = $zk->setUser($uid, $userid, $name, $password, $role, $cardno);
 ```
 
-## 19.1 Update An Existing User
+### 19.1 Update An Existing User
 
 To edit a user's userid, name, password, role, or card number without deleting them first, call `updateUser()` (or `setUser()` — they're the same operation) with their existing `$uid`. The device's set-user command overwrites the record for that `$uid` in place:
 
@@ -293,21 +243,21 @@ To edit a user's userid, name, password, role, or card number without deleting t
 $updated = $zk->updateUser($uid, $newUserid, $newName, $newPassword, $role, $cardno);
 ```
 
-## 20. Clear All Admin
+### 20. Clear All Admin
 ```php
 // Remove all admin users from the ZKTeco device
 // Returns a boolean or mixed value indicating whether all admin users were successfully removed
 $clearedAdmin = $zk->clearAdmin();
 ```
 
-## 21. Clear All Users
+### 21. Clear All Users
 ```php
 // Remove all users from the ZKTeco device
 // Returns a boolean or mixed value indicating whether all users were successfully removed
 $clearedUsers = $zk->clearUsers();
 ```
 
-## 22. Remove A User
+### 22. Remove A User
 ```php
 // Remove a user from the ZKTeco device by UID
 // Parameters:
@@ -316,7 +266,7 @@ $clearedUsers = $zk->clearUsers();
 $removedUser = $zk->removeUser($uid);
 ```
 
-## 23. Get Attendance Log
+### 23. Get Attendance Log
 ```php
 // Get the attendance log from the ZKTeco device
 // Returns an array containing attendance log information
@@ -324,7 +274,7 @@ $removedUser = $zk->removeUser($uid);
 $attendanceLog = $zk->getAttendance();
 ```
 
-## 23.1 Get Attendance Log With User Details
+### 23.1 Get Attendance Log With User Details
 
 `getAttendance()` only returns the raw device fields (`uid`, `id`, `state`, `timestamp`, `type`) since that's all the device sends. To also get the matching user's name/userid/role/cardno (and human-readable state/type labels), use `getAttendanceWithUser()`, which fetches the user list once and merges it in:
 
@@ -354,9 +304,9 @@ array (
 
 If no matching user is found for a record's `uid`, `user` will be `null`.
 
-## 24. Get Todays Attendance Log
+### 24. Get Todays Attendance Log
 
-### 24.1 getTodaysRecords()
+#### 24.1 getTodaysRecords()
 ```php
 // Get the today attendance log from the ZKTeco device
 // Returns an array containing attendance log information
@@ -364,8 +314,8 @@ If no matching user is found for a record's `uid`, `user` will be `null`.
 $attendanceLog = $zk->getTodaysRecords();
 
 ```
-### Sample Response Example 
-```json
+#### Sample response
+```php
   array (
     'uid' => 33,
     'id' => '108',
@@ -375,7 +325,7 @@ $attendanceLog = $zk->getTodaysRecords();
   )
   ```
 
-  ### 24.2 Get today's Records
+#### 24.2 Filter Today's Records Manually
   ```php
     public function zkteco()
     {
@@ -402,14 +352,14 @@ $attendanceLog = $zk->getTodaysRecords();
         Log::alert($todayRecords); 
     }
 ```
-### 24.3 Get Latest Attendance with Limit
+#### 24.3 Get Latest Attendance with Limit
 ```php
 // Get the 5 latest attendance records
 $latestAttendance = $zk->getAttendanceWithLimit(5);
 ```
 Note: the device protocol always transfers the entire attendance log first — this only limits what's returned client-side after that transfer, it doesn't make fetching faster.
 
-### 24.4 Get Attendance Within A Date/Time Range
+#### 24.4 Get Attendance Within A Date/Time Range
 ```php
 // Get attendance records between two dates/times (inclusive)
 // Accepts "Y-m-d H:i:s" or "Y-m-d"
@@ -417,7 +367,7 @@ $rangeAttendance = $zk->getAttendanceByDateRange('2024-01-01', '2024-01-31 23:59
 ```
 Like the limit above, the device has no server-side time-range query, so this still downloads the full log and filters client-side — it's an ergonomics helper to avoid re-implementing the same date filtering loop in every project, not a way to speed up slow fetches from large logs.
 
-### 24.4a Sanitized Attendance Log (corrupted-record mitigation)
+#### 24.4a Sanitized Attendance Log (corrupted-record mitigation)
 
 Some devices (reported for the SpeedFace-V5L, see issues #7 / #12) return attendance records where only the first entry decodes correctly — later entries can contain `uid = 0`, non-printable badge ids, out-of-range state/type values, or garbage timestamps. This is a genuine record-format mismatch (the parsing in this library matches the iClock 680 layout, and some newer devices apparently use a different one) that needs a raw device packet capture to fix properly.
 
@@ -430,16 +380,16 @@ $attendanceLog = $zk->getSanitizedAttendance();
 
 This is opt-in (not the default `getAttendance()` behavior) so it can't silently drop legitimate records on devices that already parse correctly. If you're affected by this and can share a raw packet capture, please comment on #7 or #12.
 
-## 24.5 Clear Attendance Log
+### 24.5 Clear Attendance Log
 ```php
 // Clear the attendance log from the ZKTeco device
 // Returns a boolean or mixed value indicating whether the attendance log was successfully cleared
 $clearedAttendance = $zk->clearAttendance();
 ```
 
-# Enhanced User Management Features
+## Enhanced user management
 
-## 25. Parse Fingerprint Template Data
+### 25. Parse Fingerprint Template Data
 ```php
 // Parse raw fingerprint template data into structured format
 // Returns array with template metadata and quality score
@@ -457,14 +407,14 @@ $parsedTemplate = $zk->parseFingerprintTemplate($rawTemplateData);
 // ]
 ```
 
-## 26. Enroll Fingerprint Template
+### 26. Enroll Fingerprint Template
 ```php
 // Enroll a new fingerprint template for a user
 // Parameters: uid, finger_id (0-9), template_data
 $enrolled = $zk->enrollFingerprint(123, 1, $templateData);
 ```
 
-## 27. Get User Face Data
+### 27. Get User Face Data
 ```php
 // Retrieve face recognition templates for a user
 // Returns array of face templates with quality scores
@@ -480,7 +430,7 @@ $faceData = $zk->getFaceData(123);
 // ]
 ```
 
-## 28. Set User Face Data
+### 28. Set User Face Data
 ```php
 // Set face recognition templates for a user
 $faceData = [
@@ -489,30 +439,30 @@ $faceData = [
 $result = $zk->setFaceData(123, $faceData);
 ```
 
-## 29. Enroll Face Template
+### 29. Enroll Face Template
 ```php
 // Enroll a face recognition template for a user
 // Automatically finds available slot
 $enrolled = $zk->enrollFaceTemplate(123, $faceTemplateData);
 ```
 
-## 30. Get User Card Number
+### 30. Get User Card Number
 ```php
 // Retrieve the card number for a specific user
 $cardNumber = $zk->getUserCardNumber(123);
 // Returns: "1234567890" or false if not found
 ```
 
-## 31. Advanced User Role Management
+### 31. Advanced User Role Management
 
-### 31.1 Set User Role with Permissions
+#### 31.1 Set User Role with Permissions
 ```php
 // Set advanced user role with granular permissions
 $permissions = ['attendance', 'reports', 'user_management'];
 $result = $zk->setUserRole(123, Util::LEVEL_ADMIN, $permissions);
 ```
 
-### 31.2 Get User Role Information
+#### 31.2 Get User Role Information
 ```php
 // Get detailed role information for a user
 $roleInfo = $zk->getUserRole(123);
@@ -528,7 +478,7 @@ $roleInfo = $zk->getUserRole(123);
 // ]
 ```
 
-### 31.3 Get Available Roles
+#### 31.3 Get Available Roles
 ```php
 // Get all available user roles and their descriptions
 $availableRoles = $zk->getAvailableRoles();
@@ -548,9 +498,9 @@ $availableRoles = $zk->getAvailableRoles();
 // ]
 ```
 
-## 32. Quality Assessment
+### 32. Quality Assessment
 
-### 32.1 Fingerprint Quality
+#### 32.1 Fingerprint Quality
 ```php
 // Get fingerprint template with quality assessment
 $fingerprints = $zk->getFingerprint(123);
@@ -560,7 +510,7 @@ foreach ($fingerprints as $fingerId => $template) {
 }
 ```
 
-### 32.2 Face Template Quality
+#### 32.2 Face Template Quality
 ```php
 // Get face templates with quality scores
 $faceData = $zk->getFaceData(123);
@@ -569,56 +519,56 @@ foreach ($faceData as $faceId => $data) {
 }
 ```
 
-# Advanced Device Management Features
+## Advanced device management
 
-## 33. Custom LCD Message Display
+### 33. Custom LCD Message Display
 
-### 33.1 Display Custom Message
+#### 33.1 Display Custom Message
 ```php
 // Display custom message on LCD screen
 // Parameters: message, line (1-4), duration in seconds (0 = permanent)
 $result = $zk->displayCustomMessage('Welcome John!', 1, 10);
 ```
 
-### 33.2 Display Permanent Message
+#### 33.2 Display Permanent Message
 ```php
 // Display permanent message (until manually cleared)
 $result = $zk->displayCustomMessage('System Maintenance', 2, 0);
 ```
 
-### 33.3 Clear LCD Screen
+#### 33.3 Clear LCD Screen
 ```php
 // Clear all LCD content
 $result = $zk->clearLCD();
 ```
 
-## 34. Door Control Functions
+### 34. Door Control Functions
 
-### 34.1 Open Door
+#### 34.1 Open Door
 ```php
 // Open door remotely
 $result = $zk->openDoor(1); // Door ID 1
 ```
 
-### 34.2 Close Door
+#### 34.2 Close Door
 ```php
 // Close door remotely
 $result = $zk->closeDoor(1);
 ```
 
-### 34.3 Lock Door
+#### 34.3 Lock Door
 ```php
 // Lock door remotely
 $result = $zk->lockDoor(1);
 ```
 
-### 34.4 Unlock Door
+#### 34.4 Unlock Door
 ```php
 // Unlock door remotely
 $result = $zk->unlockDoor(1);
 ```
 
-### 34.5 Get Door Status
+#### 34.5 Get Door Status
 ```php
 // Get current door status
 $status = $zk->getDoorStatus(1);
@@ -633,15 +583,15 @@ $status = $zk->getDoorStatus(1);
 // ]
 ```
 
-## 35. Time Zone Synchronization
+### 35. Time Zone Synchronization
 
-### 35.1 Sync with Server Timezone
+#### 35.1 Sync with Server Timezone
 ```php
 // Sync device time with server's default timezone
 $result = $zk->syncTimeZone();
 ```
 
-### 35.2 Sync with Custom Timezone
+#### 35.2 Sync with Custom Timezone
 ```php
 // Sync device time with specific timezone
 $result = $zk->syncTimeZone('America/New_York');
@@ -649,7 +599,7 @@ $result = $zk->syncTimeZone('Europe/London');
 $result = $zk->syncTimeZone('Asia/Tokyo');
 ```
 
-## 35.3 User Groups
+### 35.3 User Groups
 
 Assign users to a group, and assign up to 3 time zones to a group. **Note:** unlike most methods in this library, this record layout hasn't been verified against a physical device capture — please report back if it doesn't behave as expected for your device.
 
@@ -667,9 +617,9 @@ $zk->setGroupTimezones(5, [1, 2]);
 $timezones = $zk->getGroupTimezones(5);
 ```
 
-## 36. Real-time Event Monitoring
+### 36. Real-time Event Monitoring
 
-### 36.1 Get Real-time Events
+#### 36.1 Get Real-time Events
 ```php
 // Get real-time events with timeout
 $events = $zk->getRealTimeEvents(30); // 30 seconds timeout
@@ -686,7 +636,7 @@ $events = $zk->getRealTimeEvents(30); // 30 seconds timeout
 // ]
 ```
 
-### 36.2 Start Event Monitoring with Callback
+#### 36.2 Start Event Monitoring with Callback
 ```php
 // Start monitoring with custom callback
 $callback = function($event) {
@@ -710,7 +660,7 @@ $callback = function($event) {
 $zk->startEventMonitoring($callback, 60);
 ```
 
-### 36.3 Advanced Event Monitoring
+#### 36.3 Advanced Event Monitoring
 ```php
 // Get event monitor instance for advanced handling
 $monitor = $zk->getEventMonitor();
@@ -742,13 +692,13 @@ $monitor->start(); // Runs indefinitely
 $monitor->stop();
 ```
 
-### 36.4 Stop Event Monitoring
+#### 36.4 Stop Event Monitoring
 ```php
 // Stop real-time event monitoring
 $result = $zk->stopEventMonitoring();
 ```
 
-## 37. Event Types
+### 37. Event Types
 
 The system supports various event types:
 
@@ -761,7 +711,7 @@ The system supports various event types:
 - **system_start**: Device started/rebooted
 - **system_shutdown**: Device shutdown
 
-## 38. Door Control Constants
+### 38. Door Control Constants
 
 ```php
 // Door action constants
@@ -781,9 +731,9 @@ Util::EVENT_TYPE_SYSTEM_START    // System start event
 Util::EVENT_TYPE_SYSTEM_SHUTDOWN // System shutdown event
 ```
 
-## 39. Usage Examples
+### 39. Usage Examples
 
-### 39.1 Complete Door Management
+#### 39.1 Complete Door Management
 ```php
 // Initialize device
 $zk = new ZKTeco('192.168.1.201');
@@ -808,7 +758,7 @@ $zk->lockDoor(1);
 $zk->disconnect();
 ```
 
-### 39.2 Real-time Monitoring System
+#### 39.2 Real-time Monitoring System
 ```php
 $zk = new ZKTeco('192.168.1.201');
 $zk->connect();
@@ -816,7 +766,7 @@ $zk->connect();
 $monitor = $zk->getEventMonitor();
 
 // Set up event handlers
-$monitor->on('attendance', function($event) {
+$monitor->on('attendance', function($event) use ($zk) {
     // Log attendance to database
     $user = getUserById($event['uid']);
     logAttendance($user, $event['timestamp'], $event['state']);
@@ -825,7 +775,7 @@ $monitor->on('attendance', function($event) {
     $zk->displayCustomMessage("Welcome {$user['name']}!", 1, 3);
 });
 
-$monitor->on('alarm', function($event) {
+$monitor->on('alarm', function($event) use ($zk) {
     // Send alert notifications
     sendSecurityAlert($event);
     
@@ -836,20 +786,25 @@ $monitor->on('alarm', function($event) {
 // Start monitoring
 $monitor->start();
 ```
-# Change log
-Please see [CHANGELOG](CHANGELOG.md) for more information what has changed recently.
 
-# Contributing
-Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
+## Known limitations
 
-# Security
-If you discover any security-related issues, please email `jmrashed@gmail.com` instead of using the issue tracker.
+- The device protocol has no server-side date filter or limit, so the full attendance log is always downloaded.
+- Some newer devices, such as the SpeedFace-V5L, can return incorrectly parsed attendance records (issues [#7](https://github.com/jmrashed/zkteco/issues/7) and [#12](https://github.com/jmrashed/zkteco/issues/12)). See `getSanitizedAttendance()`.
+- The user group record layout has not been verified against a physical device capture.
 
-# License
-The [MIT License (MIT)](LICENSE.md). Please see License File for more information.
+## Changelog
 
+See the [CHANGELOG](CHANGELOG.md).
 
+## Contributing
 
-# Conclusion
-This guide covers various methods provided by the ZKTeco library in PHP for interacting with ZKTeco devices. You can use these methods to perform various operations such as device management, user management, attendance tracking, and more.
+See [CONTRIBUTING](CONTRIBUTING.md). Run the tests with `composer test`.
 
+## Security
+
+Please report security issues by email to `jmrashed@gmail.com`, not through the issue tracker.
+
+## License
+
+Released under the [MIT License](LICENSE).
