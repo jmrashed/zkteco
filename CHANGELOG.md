@@ -1,7 +1,7 @@
 # Change log
 All notable changes to `jmrashed/zkteco` will be documented in this file
 
-## Version 2.2.0 (unreleased)
+## Version 2.2.0 at 1 December 2026
 ### What's Changed
 #### ✨ New Features
 - **NEW**: Comm Key authentication
