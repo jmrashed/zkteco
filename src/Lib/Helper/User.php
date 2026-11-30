@@ -23,7 +23,7 @@ class User
         if (
             (int)$uid === 0 ||
             (int)$uid > Util::USHRT_MAX ||
-            strlen($userid) > 9 ||
+            strlen($userid) > 24 ||
             strlen($name) > 24 ||
             strlen($password) > 8 ||
             strlen($cardno) > 10
@@ -44,8 +44,7 @@ class User
             str_pad($name, 24, chr(0)),
             str_pad($cardno, 4, chr(0)),
             str_pad(chr(1), 9, chr(0)),
-            str_pad($userid, 9, chr(0)),
-            str_repeat(chr(0), 15)
+            str_pad($userid, 24, chr(0))
         ]);
 //        die($command_string);
         return $self->_command($command, $command_string);
@@ -157,6 +156,44 @@ class User
         $command_string = ($byte1 . $byte2);
 
         return $self->_command($command, $command_string);
+    }
+
+    /**
+     * Create or update many users with the device disabled.
+     *
+     * @return array{total: int, succeeded: int, failed: int, failed_uids: int[]}
+     */
+    static public function setMany(ZKTeco $self, array $users)
+    {
+        $failed = [];
+
+        $self->disableDevice();
+        try {
+            foreach ($users as $user) {
+                $uid = (int) ($user['uid'] ?? 0);
+                $userid = (string) ($user['userid'] ?? $uid);
+                $saved = $uid > 0 && $self->_acknowledged($self->setUser(
+                    $uid,
+                    $userid,
+                    (string) ($user['name'] ?? $userid),
+                    (string) ($user['password'] ?? ''),
+                    (int) ($user['role'] ?? Util::LEVEL_USER),
+                    (int) ($user['cardno'] ?? 0)
+                ));
+                if (!$saved) {
+                    $failed[] = $uid;
+                }
+            }
+        } finally {
+            $self->enableDevice();
+        }
+
+        return [
+            'total' => count($users),
+            'succeeded' => count($users) - count($failed),
+            'failed' => count($failed),
+            'failed_uids' => $failed,
+        ];
     }
 
     /**

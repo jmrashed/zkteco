@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./src/Assets/header-v2.1.1.png" alt="ZKTeco for Laravel: talk to ZKTeco attendance devices from PHP over UDP" width="100%">
+  <img src="./src/Assets/header-v2.2.0.png" alt="ZKTeco for Laravel: talk to ZKTeco attendance devices from PHP over UDP or TCP" width="100%">
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/jmrashed/zkteco" alt="License"></a>
 </p>
 
-A PHP library, with Laravel support, for ZKTeco attendance devices (fingerprint, face recognition and RFID). It talks to the device directly from your server over UDP, with no extra desktop software.
+A PHP library, with Laravel support, for ZKTeco attendance devices (fingerprint, face recognition and RFID). It talks to the device directly from your server over UDP or TCP, with no extra desktop software.
 
 📖 **[Read the full documentation](https://jmrashed.github.io/blogs/zkteco-laravel-package-documentation/)**: setup, every main feature, a Laravel sync example and troubleshooting.
 
@@ -30,9 +30,16 @@ These badges are live, so the numbers update automatically.
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
+- [Connection options](#connection-options)
 - [API reference](#api-reference)
 - [Enhanced user management](#enhanced-user-management)
 - [Advanced device management](#advanced-device-management)
+- [Device commands](#device-commands)
+- [Bulk users and new records](#bulk-users-and-new-records)
+- [Sync to your API](#sync-to-your-api)
+- [Webhooks](#webhooks)
+- [ADMS / iClock push endpoint](#adms--iclock-push-endpoint)
+- [Laravel](#laravel)
 - [Known limitations](#known-limitations)
 - [Contributing](#contributing)
 - [Security](#security)
@@ -44,7 +51,9 @@ These badges are live, so the numbers update automatically.
 - **Users:** create, update and remove users, and manage user groups
 - **Biometrics:** work with fingerprint and face templates
 - **Device:** read device information, set the time, restart, and write to the LCD
-- **Door and events:** door control and real-time event monitoring
+- **Door and events:** door control and real-time event monitoring, on Linux and Windows
+- **Connection:** UDP or TCP, Comm Key authentication, timeouts and retries
+- **Integration:** HTTP sync, signed webhooks, an ADMS / iClock push endpoint, and Laravel config with a facade
 
 Support varies between device models and firmware. Test against your own device before using it in production.
 
@@ -52,7 +61,7 @@ Support varies between device models and firmware. Test against your own device 
 
 - PHP 8.1 or later, with the `sockets` extension
 - Laravel 11, 12 or 13 if used in Laravel (the core library does not depend on Laravel)
-- Network access to the device over UDP (default port `4370`)
+- Network access to the device over UDP or TCP (default port `4370`)
 
 > Tests run on PHP 8.1 to 8.5 on Linux.
 
@@ -68,16 +77,16 @@ If the `sockets` extension is disabled, enable it in `php.ini`:
 extension=sockets
 ```
 
-Restart PHP or your web server, then check it with `php -m`. The command line and web server can use different `php.ini` files. If a firewall sits between the server and the device, allow UDP traffic on the device port.
+Restart PHP or your web server, then check it with `php -m`. The command line and web server can use different `php.ini` files. If a firewall sits between the server and the device, allow UDP (or TCP) traffic on the device port.
 
 Upgrading from 1.x? Read the [CHANGELOG](CHANGELOG.md) first.
 
 ## Quick start
 
 ```php
-use JmrashedZktecoLibZKTeco;
+use Jmrashed\Zkteco\Lib\ZKTeco;
 
-$zk = new ZKTeco('192.168.1.201'); // optional second argument: port (default 4370)
+$zk = new ZKTeco('192.168.1.201'); // optional: port, Comm Key, protocol, timeout
 
 if ($zk->connect()) {
     $zk->disableDevice();
@@ -88,6 +97,26 @@ if ($zk->connect()) {
     $zk->disconnect();
 }
 ```
+
+## Connection options
+
+*New in 2.2.0.* `new ZKTeco($ip)` works as before: UDP, no Comm Key, 60.5-second timeout.
+
+```php
+// ($ip, $port, $commKey, $protocol, $timeout)
+$zk = new ZKTeco('192.168.1.201', 4370, 123456, 'auto', 5);
+
+$zk->connectWithRetry(3, 500);   // 3 attempts, growing delay
+$zk->getActiveProtocol();        // 'tcp', 'udp', or null when not connected
+$zk->isConnected();              // local state; does not contact the device
+$zk->ping();                     // milliseconds for a handshake, or false
+$zk->setTimeout(10);             // seconds
+```
+
+| Argument | Values |
+|---|---|
+| `$commKey` | The Comm Key set on the device. `0` means none. With a wrong key, `connect()` returns `false`. Without a key, `connect()` still returns `true` for an "unauthorized" reply, as in 2.1.x, but reads return nothing. |
+| `$protocol` | `udp` (default), `tcp`, or `auto` (TCP first, then UDP). With `auto`, a device that accepts TCP but stays silent costs one full timeout before UDP is tried, so use a short timeout. |
 
 ## API reference
 
@@ -228,7 +257,7 @@ $users = $zk->getUser();
 // Set a user in the ZKTeco device
 // Parameters:
 // - int $uid: Unique ID (max 65535)
-// - int|string $userid: ID in DB (max length = 9, only numbers - depends device setting)
+// - int|string $userid: ID in DB (max length = 24; many devices allow only 9 digits)
 // - string $name: User name (max length = 24)
 // - int|string $password: Password (max length = 8, only numbers - depends device setting)
 // - int $role: User role (default Util::LEVEL_USER)
@@ -661,7 +690,12 @@ $callback = function($event) {
 
 // Start monitoring (runs for 60 seconds)
 $zk->startEventMonitoring($callback, 60);
+
+// Return false from the callback to stop early.
+// An optional third argument selects events: Util::EF_ATTLOG | Util::EF_ALARM
 ```
+
+Each event has `type`, `uid`, `id` (badge ID), `timestamp`, `state` (verification method), `punch` (check-in/out) and `raw_data`. For events other than attendance, only `type`, `timestamp` (server time) and `raw_data` carry information. In events, `uid` is the numeric badge ID (or 0), which can differ from the record number returned by `getUser()`, so match users by `id`.
 
 #### 36.3 Advanced Event Monitoring
 ```php
@@ -703,16 +737,15 @@ $result = $zk->stopEventMonitoring();
 
 ### 37. Event Types
 
-The system supports various event types:
+Real-time monitoring reports:
 
-- **attendance**: User attendance punch (check-in/out)
-- **door_open**: Door opened event
-- **door_close**: Door closed event  
-- **alarm**: Security alarm triggered
-- **user_enroll**: New user enrolled
-- **user_delete**: User deleted
-- **system_start**: Device started/rebooted
-- **system_shutdown**: Device shutdown
+- **attendance**: a punch
+- **door_open**: the door was unlocked
+- **alarm**: an alarm
+- **user_enroll**: a user was enrolled
+- **unknown**: any other event, if you select it with the event mask
+
+The package also defines constants for `door_close`, `user_delete`, `system_start` and `system_shutdown`, but monitoring does not report these.
 
 ### 38. Door Control Constants
 
@@ -790,11 +823,197 @@ $monitor->on('alarm', function($event) use ($zk) {
 $monitor->start();
 ```
 
+## Device commands
+
+*New in 2.2.0.* These return `false` when the device does not answer or rejects the command.
+
+```php
+$zk->getDeviceOption('~SerialNumber');   // value as a string, or false
+$zk->setDeviceOption('Volume', '60');    // option names depend on the model
+$zk->refreshData();                      // reload device data
+
+$zk->startEnroll('108', 0);              // enroll finger 0 for badge ID 108 on the sensor
+$zk->startVerify();                      // or startVerify($uid)
+$zk->cancelCapture();
+
+$zk->testVoice(0);                       // voice index; the default stays 0
+$zk->unlockDoorFor(5);                   // open the relay for 5 seconds (1 to 3600)
+```
+
+`setDeviceOption()` can misconfigure a device. `unlockDoorFor()` sends a different command from `unlockDoor($doorId)`. If one of them does nothing on your model, try the other.
+
+## Bulk users and new records
+
+*New in 2.2.0.*
+
+```php
+$result = $zk->pushUsers([
+    ['uid' => 1, 'userid' => '1001', 'name' => 'John Doe', 'cardno' => 1016618],
+    ['uid' => 2, 'userid' => '1002', 'name' => 'Jane Doe', 'role' => Util::LEVEL_ADMIN],
+]);
+// ['total' => 2, 'succeeded' => 2, 'failed' => 0, 'failed_uids' => []]
+
+// Records strictly after this time (the full log is still downloaded)
+$records = $zk->getAttendanceSince('2026-12-01 09:00:00');
+```
+
+`uid` is required. `userid` defaults to the uid and `name` to the userid. **An existing user with the same uid is overwritten**, and fields you leave out (password, role, card number) are reset to empty or default.
+
+## Sync to your API
+
+*New in 2.2.0.*
+
+```php
+$zk->connect();
+
+$result = $zk->postAttendance('https://example.com/api/attendance', [
+    'token'      => getenv('API_TOKEN'),     // Authorization: Bearer ...
+    'secret'     => getenv('SIGNING_SECRET'), // signs each request
+    'state_file' => __DIR__ . '/storage/zk-sync.json',
+    'batch_size' => 500,
+]);
+// ['success' => true, 'total_records' => 12, 'sent_records' => 12, 'batches_sent' => 1, 'error' => null]
+
+$zk->postUsers('https://example.com/api/users'); // passwords are never sent
+```
+
+- With `state_file`, each run sends only records not delivered before. Without it, every run sends the whole log.
+- Sending stops at the first failed batch, and the next run continues from there.
+- Delivery is "at least once", so your API must ignore duplicates.
+- The device log is **never cleared** by a sync.
+- `total_records = 0` can also mean the device read failed.
+- Records older than the saved position are skipped. If the device clock was moved backwards, delete the state file.
+- Keep the state file outside the web root.
+
+The request body is JSON: `{"id": "...", "event": "attendance.sync", "timestamp": 1767225600, "data": {"records": [...]}}`. For users, `event` is `user.sync` and the list is `data.users`.
+
+## Webhooks
+
+*New in 2.2.0.*
+
+```php
+use Jmrashed\Zkteco\Lib\Webhook\WebhookDispatcher;
+
+$webhooks = (new WebhookDispatcher())
+    ->addEndpoint('https://example.com/hooks/zkteco', getenv('SIGNING_SECRET'), ['attendance.*', 'door.unlocked'])
+    ->on('*', function (string $event, array $data) {
+        // local listener
+    });
+
+$zk->setWebhookDispatcher($webhooks);
+```
+
+| Event | Sent when |
+|---|---|
+| `device.connected`, `device.disconnected` | `connect()` / `disconnect()` succeed |
+| `user.saved`, `user.deleted` | The device accepts `setUser()`, `updateUser()`, `pushUsers()` or `removeUser()`. No password is sent. |
+| `attendance.cleared` | The device accepts `clearAttendance()` |
+| `door.unlocked` | `unlockDoorFor()` succeeds |
+| `attendance.punch`, `door.opened`, `device.alarm` | During `startEventMonitoring()` |
+
+Delivery is **synchronous**: a slow endpoint delays your code, including real-time monitoring. In busy applications, use a local listener that puts the event on a queue. Network errors, 408, 429 and 5xx replies are retried (3 attempts by default), and redirects are not followed. `dispatch()` returns one result per endpoint, but events sent automatically by the client do not report failures to your code. Use a queue or the sync feature when no event may be lost.
+
+Verify requests on the receiving side:
+
+```php
+use Jmrashed\Zkteco\Lib\Webhook\WebhookDispatcher;
+
+$body = file_get_contents('php://input');
+
+$valid = WebhookDispatcher::verify(
+    $body,
+    $_SERVER['HTTP_X_ZKTECO_SIGNATURE'] ?? '',
+    $_SERVER['HTTP_X_ZKTECO_TIMESTAMP'] ?? null,
+    getenv('SIGNING_SECRET')
+);
+
+if (! $valid) {
+    http_response_code(401);
+    exit;
+}
+```
+
+The signature is `sha256=` plus HMAC-SHA256 of `<timestamp>.<body>`. Requests older than 5 minutes are rejected. To also block replays inside that window, store the payload `id` and reject repeats.
+
+## ADMS / iClock push endpoint
+
+*New in 2.2.0.* Some devices can send data to your server over HTTP (their "Cloud Server" or "ADMS" setting). This helps when your server cannot reach the device. Route `/iclock/cdata`, `/iclock/getrequest` and `/iclock/devicecmd` to a script like this:
+
+```php
+use Jmrashed\Zkteco\Lib\Adms\AdmsServer;
+
+$adms = new AdmsServer(
+    allowedSerials: ['YOUR_DEVICE_SERIAL'],
+    queueFile: __DIR__ . '/../storage/zk-adms.json', // only needed to send commands
+);
+
+$adms->onAttendance(function (string $serial, array $records) {
+    // Save the records. If this throws, the device is not told "OK" and can send them again.
+});
+
+$adms->onOperationLog(function (string $serial, array $operations) {
+    // User changes. Passwords and biometric templates are not passed on.
+});
+
+$response = $adms->handle();
+http_response_code($response['status']);
+foreach ($response['headers'] as $name => $value) {
+    header("$name: $value");
+}
+echo $response['body'];
+```
+
+Send commands from your application. The device collects them on its next poll:
+
+```php
+$adms->queueUpdateUser('YOUR_DEVICE_SERIAL', '1001', 'John Doe');
+$adms->queueDeleteUser('YOUR_DEVICE_SERIAL', '1001');
+$adms->queueUnlockDoor('YOUR_DEVICE_SERIAL');
+$adms->queueReboot('YOUR_DEVICE_SERIAL');
+$adms->queueClearAttendance('YOUR_DEVICE_SERIAL'); // deletes the device log
+```
+
+User commands are sent again after 5 minutes, up to 3 times, until the device confirms them. Unlock, reboot and clear are sent **once**, and dropped if the device does not poll within 5 minutes, so a door never opens late.
+
+> **Security:** the ADMS protocol has no password. The allow list blocks unknown serial numbers, but a serial number is not a secret and can be faked. Anyone who knows it could post false punches or take queued commands. Also restrict the endpoint with an IP allow list or a VPN, use HTTPS if your devices support it, and exclude the routes from CSRF protection only for these three paths.
+
+This endpoint is tested with simulated requests, not with a physical device.
+
+## Laravel
+
+*New in 2.2.0.* The service provider and the `ZKTeco` facade are discovered automatically.
+
+```bash
+php artisan vendor:publish --tag=zkteco-config
+```
+
+```ini
+ZKTECO_IP=192.168.1.201
+ZKTECO_PORT=4370
+ZKTECO_COMM_KEY=0
+ZKTECO_PROTOCOL=udp
+ZKTECO_TIMEOUT=10
+# Optional
+ZKTECO_WEBHOOK_URL=
+ZKTECO_WEBHOOK_SECRET=
+```
+
+```php
+use Jmrashed\Zkteco\Lib\ZKTeco;
+
+$zk = app(ZKTeco::class); // a new client each time, built from config/zkteco.php
+```
+
+The facade `Jmrashed\Zkteco\Facades\ZKTeco` (alias `ZKTeco`) keeps one client for the request. In long-running workers, use `app(ZKTeco::class)` and disconnect when done. `new ZKTeco($ip)` also still works.
+
 ## Known limitations
 
 - The device protocol has no server-side date filter or limit, so the full attendance log is always downloaded.
 - Some newer devices, such as the SpeedFace-V5L, can return incorrectly parsed attendance records (issues [#7](https://github.com/jmrashed/zkteco/issues/7) and [#12](https://github.com/jmrashed/zkteco/issues/12)). See `getSanitizedAttendance()`.
-- Real-time event monitoring does not work on Windows, because PHP on Windows does not define `MSG_DONTWAIT`.
+- Comm Key, TCP, real-time events, the new device commands and the ADMS endpoint are tested against a simulated device only. Please [report](https://github.com/jmrashed/zkteco/issues) results from real hardware, with the model and firmware.
+- `openDoor()`, `closeDoor()`, `lockDoor()`, `unlockDoor()` and `getDoorStatus()` use commands that have not been verified on hardware. `unlockDoorFor()` uses a different one.
+- The package does not write attendance records to a device or delete them by time range.
+- Traffic to the device is not encrypted. The Comm Key controls access; it does not protect the data. Keep devices on a private network or VPN.
 - The user group record layout has not been verified against a physical device capture.
 
 ## Changelog

@@ -120,13 +120,70 @@ class Device
      * @param ZKTeco $self The instance of the ZKTeco class.
      * @return bool|mixed Returns true if the device's voice test is successful, false otherwise.
      */
-    public static function testVoice(ZKTeco $self)
+    public static function testVoice(ZKTeco $self, int $index = 0)
     {
         $self->_section = __METHOD__;
 
         $command = Util::CMD_TESTVOICE;
-        $command_string = chr(0) . chr(0);
+        $command_string = pack('v', $index);
         return $self->_command($command, $command_string);
+    }
+
+    /**
+     * @return string|false Value of a device option.
+     */
+    public static function getOption(ZKTeco $self, string $key): string|false
+    {
+        $self->_section = __METHOD__;
+
+        if (!preg_match('/^~?[A-Za-z0-9_.]+$/D', $key)) {
+            return false;
+        }
+        $result = $self->_command(Util::CMD_DEVICE, $key . "\0");
+        if (!$self->_acknowledged($result)) {
+            return false;
+        }
+        $parts = explode('=', explode("\0", (string) $result, 2)[0], 2);
+
+        return isset($parts[1]) ? trim($parts[1]) : false;
+    }
+
+    public static function setOption(ZKTeco $self, string $key, string $value): bool
+    {
+        $self->_section = __METHOD__;
+
+        if (!preg_match('/^~?[A-Za-z0-9_.]+$/D', $key) || strpbrk($value, "\0\r\n") !== false) {
+            return false;
+        }
+
+        return $self->_acknowledged($self->_command(Util::CMD_OPTIONS_WRQ, "{$key}={$value}\0"));
+    }
+
+    public static function startEnroll(ZKTeco $self, string $userid, int $fingerId = 0, int $flag = 1): bool
+    {
+        $self->_section = __METHOD__;
+
+        if ($userid === '' || strlen($userid) > 24 || str_contains($userid, "\0") || $fingerId < 0 || $fingerId > 9) {
+            return false;
+        }
+        $self->cancelCapture();
+
+        return $self->_acknowledged($self->_command(
+            Util::CMD_STARTENROLL,
+            str_pad($userid, 24, "\0") . pack('CC', $fingerId, $flag)
+        ));
+    }
+
+    public static function unlockFor(ZKTeco $self, int $seconds): bool
+    {
+        $self->_section = __METHOD__;
+
+        if ($seconds < 1 || $seconds > 3600) {
+            return false;
+        }
+
+        // The device counts in tenths of a second.
+        return $self->_acknowledged($self->_command(Util::CMD_UNLOCK, pack('V', $seconds * 10)));
     }
 
     /**
@@ -316,56 +373,149 @@ class Device
     public static function getRealTimeEvents(ZKTeco $self, $timeout = 30)
     {
         $self->_section = __METHOD__;
-        
-        $command = Util::CMD_REG_EVENT;
-        $command_string = chr(1) . chr(0) . chr(0) . chr(0); // Enable real-time events
-        
-        $result = $self->_command($command, $command_string);
-        
-        if ($result === false) {
+
+        if (!self::_registerEvents($self, Util::EF_DEFAULT)) {
             return [];
         }
-        
-        return self::_pollEvents($self, $timeout);
+
+        $events = [];
+        $deadline = microtime(true) + $timeout;
+        while (($remaining = $deadline - microtime(true)) > 0) {
+            $batch = self::_pollEvents($self, $remaining);
+            if ($batch === null) {
+                break;
+            }
+            array_push($events, ...$batch);
+        }
+
+        return $events;
     }
 
     /**
      * Start real-time event monitoring.
      *
+     * Listening ends at the timeout, when the callback returns false, or when
+     * stopEventMonitoring() is called from the callback.
+     *
      * @param ZKTeco $self ZKTeco instance.
      * @param callable $callback Callback function to handle events.
-     * @param int $timeout Monitoring timeout in seconds.
-     * @return bool Success status.
+     * @param int $timeout Monitoring timeout in seconds (0 = no limit).
+     * @param int $eventMask Util::EF_* flags.
+     * @return bool False if registration or the connection failed.
      */
-    public static function startEventMonitoring(ZKTeco $self, callable $callback, $timeout = 0)
+    public static function startEventMonitoring(ZKTeco $self, callable $callback, $timeout = 0, int $eventMask = Util::EF_DEFAULT)
     {
         $self->_section = __METHOD__;
-        
-        $command = Util::CMD_REG_EVENT;
-        $command_string = chr(1) . chr(0) . chr(0) . chr(0);
-        
-        $result = $self->_command($command, $command_string);
-        
-        if ($result === false) {
+
+        if (!self::_registerEvents($self, $eventMask)) {
             return false;
         }
-        
-        $startTime = time();
 
-        while ($timeout === 0 || (time() - $startTime) < $timeout) {
-            // Poll in short slices so the outer $timeout is actually
-            // respected instead of blocking a fixed 5s per iteration
-            // regardless of how much time is left.
-            $events = self::_pollEvents($self, 1);
+        $webhookNames = ['attendance' => 'attendance.punch', 'alarm' => 'device.alarm', 'door_open' => 'door.opened'];
+        $deadline = $timeout > 0 ? microtime(true) + $timeout : null;
+        $self->_monitoring = true;
 
-            foreach ($events as $event) {
-                call_user_func($callback, $event);
+        while ($self->_monitoring) {
+            // Short slices so that the overall timeout is respected.
+            $slice = $deadline === null ? 1.0 : min(1.0, $deadline - microtime(true));
+            if ($slice <= 0) {
+                break;
             }
 
-            usleep(100000); // 100ms delay
+            $events = self::_pollEvents($self, $slice);
+            if ($events === null) {
+                $self->_monitoring = false;
+
+                return false;
+            }
+
+            foreach ($events as $event) {
+                $continue = call_user_func($callback, $event);
+                if (isset($webhookNames[$event['type']])) {
+                    $self->_emit($webhookNames[$event['type']], array_diff_key($event, ['raw_data' => true]));
+                }
+                if ($continue === false && $self->_monitoring) {
+                    // Unregister, so later commands do not read event packets as their reply.
+                    self::stopEventMonitoring($self);
+                }
+            }
+        }
+
+        if ($deadline !== null && microtime(true) >= $deadline && $self->_monitoring) {
+            self::stopEventMonitoring($self);
         }
 
         return true;
+    }
+
+    private static function _registerEvents(ZKTeco $self, int $eventMask): bool
+    {
+        return $self->_command(Util::CMD_REG_EVENT, pack('V', $eventMask)) !== false;
+    }
+
+    /**
+     * Parse a real-time packet. One packet can hold several punches.
+     *
+     * Each event has: type, uid, id (badge ID), timestamp, state (verification
+     * method), punch (check-in/out) and raw_data (hex).
+     *
+     * @param string $packet Packet including the 8-byte header.
+     * @return array[] Empty if this is not a real-time packet.
+     */
+    public static function parseRealTimePacket(string $packet): array
+    {
+        if (strlen($packet) < 8) {
+            return [];
+        }
+        // For real-time packets the session field carries the event flag.
+        $header = unpack('vcommand/vchecksum/vevent/vreply', $packet);
+        if ($header['command'] !== Util::CMD_REG_EVENT) {
+            return [];
+        }
+
+        $raw = bin2hex($packet);
+        if ($header['event'] !== Util::EF_ATTLOG) {
+            return [[
+                'type' => self::_getEventTypeName($header['event']),
+                'uid' => 0,
+                'id' => '',
+                'timestamp' => date('Y-m-d H:i:s'),
+                'state' => 0,
+                'punch' => 0,
+                'raw_data' => $raw,
+            ]];
+        }
+
+        // Payload layouts by length (as handled by the pyzk library):
+        // total length => [ID format, ID size, record size]
+        $layouts = [10 => ['v', 2, 10], 12 => ['V', 4, 12], 14 => ['v', 2, 14], 32 => ['Z24', 24, 32], 36 => ['Z24', 24, 36]];
+        $payload = substr($packet, 8);
+        $events = [];
+
+        while (strlen($payload) >= 10) {
+            $length = strlen($payload);
+            $layout = $layouts[$length] ?? ($length >= 52 ? ['Z24', 24, 52] : null);
+            if ($layout === null) {
+                break;
+            }
+            [$format, $idSize, $recordSize] = $layout;
+
+            $id = (string) unpack($format, substr($payload, 0, $idSize))[1];
+            $f = unpack('Cstate/Cpunch/Cyear/Cmonth/Cday/Chour/Cminute/Csecond', substr($payload, $idSize, 8));
+
+            $events[] = [
+                'type' => 'attendance',
+                'uid' => ctype_digit($id) ? (int) $id : 0,
+                'id' => $id,
+                'timestamp' => sprintf('%04d-%02d-%02d %02d:%02d:%02d', 2000 + $f['year'], $f['month'], $f['day'], $f['hour'], $f['minute'], $f['second']),
+                'state' => $f['state'],
+                'punch' => $f['punch'],
+                'raw_data' => $raw,
+            ];
+            $payload = (string) substr($payload, $recordSize);
+        }
+
+        return $events;
     }
 
     /**
@@ -378,6 +528,7 @@ class Device
     {
         $self->_section = __METHOD__;
         
+        $self->_monitoring = false;
         $command = Util::CMD_REG_EVENT;
         $command_string = chr(0) . chr(0) . chr(0) . chr(0); // Disable real-time events
         
@@ -427,82 +578,53 @@ class Device
     }
 
     /**
-     * Poll for real-time events.
+     * Wait up to $timeout seconds and return the events in the next packet.
+     * Uses socket_select(), which also works on Windows.
      *
-     * @param ZKTeco $self ZKTeco instance.
-     * @param int $timeout Timeout in seconds.
-     * @return array Events array.
+     * @return array[]|null Null when the socket failed.
      */
-    private static function _pollEvents(ZKTeco $self, $timeout)
+    private static function _pollEvents(ZKTeco $self, float $timeout): ?array
     {
-        $events = [];
-        $startTime = time();
-        
-        while ((time() - $startTime) < $timeout) {
-            try {
-                $ret = @socket_recvfrom($self->_zkclient, $data, 1024, MSG_DONTWAIT, $self->_ip, $self->_port);
-                
-                if ($ret !== false && strlen($data) > 8) {
-                    $event = self::_parseEvent($data);
-                    if ($event) {
-                        $events[] = $event;
-                    }
-                }
-            } catch (\Exception $e) {
-                // Continue polling
-            }
-            
-            usleep(50000); // 50ms delay
-        }
-        
-        return $events;
-    }
+        $read = [$self->_zkclient];
+        $write = $except = null;
+        $ready = @socket_select($read, $write, $except, (int) $timeout, (int) (($timeout - (int) $timeout) * 1000000));
 
-    /**
-     * Parse real-time event data.
-     *
-     * @param string $data Raw event data.
-     * @return array|null Parsed event or null if invalid.
-     */
-    private static function _parseEvent($data)
-    {
-        if (strlen($data) < 16) {
+        if ($ready === false) {
             return null;
         }
-        
-        $eventType = ord($data[8]);
-        $uid = ord($data[9]) + (ord($data[10]) << 8);
-        $timestamp = ord($data[11]) + (ord($data[12]) << 8) + (ord($data[13]) << 16) + (ord($data[14]) << 24);
-        $state = ord($data[15]);
-        
-        return [
-            'type' => self::_getEventTypeName($eventType),
-            'uid' => $uid,
-            'timestamp' => Util::decodeTime($timestamp),
-            'state' => $state,
-            'raw_data' => bin2hex($data)
-        ];
+        if ($ready === 0) {
+            return [];
+        }
+
+        $packet = null;
+        if ($self->_receive($packet, 1032) === false) {
+            return null;
+        }
+
+        $events = self::parseRealTimePacket($packet);
+        if ($events) {
+            // The device expects every event to be acknowledged.
+            $self->_send(Util::createHeader(Util::CMD_ACK_OK, 0, $self->_session_id, Util::USHRT_MAX - 1, ''));
+        }
+
+        return $events;
     }
 
     /**
      * Get event type name.
      *
-     * @param int $eventType Event type code.
+     * @param int $eventType Real-time event flag.
      * @return string Event type name.
      */
     private static function _getEventTypeName($eventType)
     {
         $eventTypes = [
-            1 => 'attendance',
-            2 => 'door_open',
-            3 => 'door_close',
-            4 => 'alarm',
-            5 => 'user_enroll',
-            6 => 'user_delete',
-            7 => 'system_start',
-            8 => 'system_shutdown'
+            Util::EF_ATTLOG => 'attendance',
+            Util::EF_ENROLLUSER => 'user_enroll',
+            Util::EF_UNLOCK => 'door_open',
+            Util::EF_ALARM => 'alarm',
         ];
-        
+
         return $eventTypes[$eventType] ?? 'unknown';
     }
 }

@@ -20,6 +20,22 @@ class Util
   const CMD_TEST_TEMP = 1011;
   const CMD_TESTVOICE = 1017; # Voice test to the device
   const CMD_CHANGE_SPEED = 1101;
+  const CMD_AUTH = 1102; # Send the Comm Key token
+  const CMD_REFRESHDATA = 1013;
+  const CMD_OPTIONS_WRQ = 12; # Write a device option
+  const CMD_UNLOCK = 31; # Open the door relay for a given time
+  const CMD_STARTVERIFY = 60;
+  const CMD_STARTENROLL = 61;
+  const CMD_CANCELCAPTURE = 62;
+
+  const TCP_MAGIC = "\x50\x50\x82\x7d"; # TCP frame prefix, followed by a 4-byte length
+
+  # Real-time event flags for CMD_REG_EVENT
+  const EF_ATTLOG = 1;
+  const EF_ENROLLUSER = 4;
+  const EF_UNLOCK = 32;
+  const EF_ALARM = 512;
+  const EF_DEFAULT = self::EF_ATTLOG | self::EF_ENROLLUSER | self::EF_UNLOCK | self::EF_ALARM;
 
 
   const CMD_WRITE_LCD = 66; # Write in LCD
@@ -63,6 +79,8 @@ class Util
 
   const LEVEL_USER = 0; # User level as User
   const LEVEL_ADMIN = 14; # User level as Admin
+  const LEVEL_ENROLLER = 2;
+  const LEVEL_MANAGER = 12;
 
   const FCT_ATTLOG = 1;
   const FCT_WORKCODE = 8;
@@ -78,9 +96,13 @@ class Util
   const ATT_STATE_FINGERPRINT = 1;
   const ATT_STATE_PASSWORD = 0;
   const ATT_STATE_CARD = 2;
+  const ATT_STATE_FACE = 15;
+  const ATT_STATE_PALM = 25;
 
   const ATT_TYPE_CHECK_IN = 0;
   const ATT_TYPE_CHECK_OUT = 1;
+  const ATT_TYPE_BREAK_OUT = 2;
+  const ATT_TYPE_BREAK_IN = 3;
   const ATT_TYPE_OVERTIME_IN = 4;
   const ATT_TYPE_OVERTIME_OUT = 5;
 
@@ -132,19 +154,19 @@ class Util
    */
   static public function decodeTime($t)
   {
-    $second = $t % 60;
+    $second = (int) $t % 60;
     $t = $t / 60;
 
-    $minute = $t % 60;
+    $minute = (int) $t % 60;
     $t = $t / 60;
 
-    $hour = $t % 24;
+    $hour = (int) $t % 24;
     $t = $t / 24;
 
-    $day = $t % 31 + 1;
+    $day = (int) $t % 31 + 1;
     $t = $t / 31;
 
-    $month = $t % 12 + 1;
+    $month = (int) $t % 12 + 1;
     $t = $t / 12;
 
     $year = floor($t + 2000);
@@ -313,6 +335,12 @@ class Util
       case self::LEVEL_ADMIN:
         $ret = 'Admin';
         break;
+      case self::LEVEL_ENROLLER:
+        $ret = 'Enroller';
+        break;
+      case self::LEVEL_MANAGER:
+        $ret = 'Manager';
+        break;
       default:
         $ret = 'Unknown';
     }
@@ -337,6 +365,12 @@ class Util
       case self::ATT_STATE_CARD:
         $ret = 'Card';
         break;
+      case self::ATT_STATE_FACE:
+        $ret = 'Face';
+        break;
+      case self::ATT_STATE_PALM:
+        $ret = 'Palm';
+        break;
       default:
         $ret = 'Unknown';
     }
@@ -357,6 +391,12 @@ class Util
         break;
       case self::ATT_TYPE_CHECK_OUT:
         $ret = 'Check-out';
+        break;
+      case self::ATT_TYPE_BREAK_OUT:
+        $ret = 'Break-out';
+        break;
+      case self::ATT_TYPE_BREAK_IN:
+        $ret = 'Break-in';
         break;
       case self::ATT_TYPE_OVERTIME_IN:
         $ret = 'Overtime-in';
@@ -388,7 +428,8 @@ class Util
       $errors = 0;
 
       while ($bytes > $received) {
-        $ret = @socket_recvfrom($self->_zkclient, $dataRec, 1032, 0, $self->_ip, $self->_port);
+        $dataRec = null;
+        $ret = $self->_receive($dataRec, 1032);
 
         if ($ret === false) {
           if ($errors < $maxErrors) {
@@ -417,7 +458,7 @@ class Util
       }
 
       //flush socket
-      @socket_recvfrom($self->_zkclient, $dataRec, 1024, 0, $self->_ip, $self->_port);
+      $self->_receive($dataRec, 1024);
       unset($dataRec);
     }
 

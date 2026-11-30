@@ -1,9 +1,24 @@
 {
     "name": "jmrashed/zkteco",
-    "version": "2.1.1",
-    "description": "ZKTeco Package For Laravel. This package provides seamless integration with ZKTeco devices within Laravel applications, enabling communication with attendance devices such as fingerprint, face recognition, or RFID using UDP protocol.",
+    "version": "2.2.0",
+    "description": "PHP library, with Laravel support, for ZKTeco attendance devices (fingerprint, face recognition, RFID) over UDP or TCP, with Comm Key authentication, real-time events, webhooks, HTTP sync and an ADMS push endpoint.",
     "type": "library",
     "license": "MIT",
+    "keywords": [
+        "zkteco",
+        "laravel",
+        "php",
+        "attendance",
+        "biometric",
+        "fingerprint",
+        "rfid",
+        "udp",
+        "tcp",
+        "adms",
+        "iclock",
+        "webhooks"
+    ],
+    "homepage": "https://github.com/jmrashed/zkteco",
     "authors": [
         {
             "name": "Md Rasheduzzaman",
@@ -20,6 +35,16 @@
             "Tests\\": "tests/"
         }
     },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Jmrashed\\Zkteco\\Providers\\ZktecoServiceProvider"
+            ],
+            "aliases": {
+                "ZKTeco": "Jmrashed\\Zkteco\\Facades\\ZKTeco"
+            }
+        }
+    },
     "prefer-stable": true,
     "minimum-stability": "stable",
     "require": {
@@ -31,12 +56,8 @@
         "phpstan/phpstan": "^1.12 || ^2.0",
         "friendsofphp/php-cs-fixer": "^3.0"
     },
-    "provides": {
-        "jmrashed/zkteco": "1.3.0"
-    },
     "scripts": {
         "test": "phpunit",
         "test-coverage": "phpunit --coverage-html coverage"
-    },
-    "suggests": {}
+    }
 }
