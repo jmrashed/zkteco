@@ -15,6 +15,22 @@ Comprehensive example demonstrating:
 - **Advanced Event Handling**: Use event handlers for specific event types
 - **Complete Security System**: Full security system integration example
 
+### live_check.php
+
+Read-only connection check for a real device. It can also print raw real-time packets.
+
+```bash
+php examples/live_check.php 192.168.1.201 4370 0 auto 30
+```
+
+### sync_and_webhooks.php
+
+Sends new attendance records to your HTTP API. Suitable for cron.
+
+### adms_endpoint.php
+
+HTTP endpoint for devices that push data (ADMS / iClock). Read the security notes in the main README first.
+
 ## Running Examples
 
 1. Make sure you have installed the package dependencies:
@@ -31,7 +47,7 @@ php examples/AdvancedDeviceManagementExample.php
 
 ## Prerequisites
 
-- PHP 8.0 or higher
+- PHP 8.1 or higher
 - ZKTeco device connected to network
 - PHP sockets extension enabled
 - Proper network connectivity to the device
@@ -42,7 +58,7 @@ Before running examples, ensure:
 
 1. Your ZKTeco device is connected to the network
 2. The device IP address is accessible from your server
-3. The device is configured to allow UDP communication
+3. The device allows UDP or TCP communication
 4. Firewall settings allow communication on the device port (default: 4370)
 
 ## Example Features

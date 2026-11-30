@@ -44,10 +44,14 @@ class EventMonitor
 
         $this->isMonitoring = true;
         
-        return $this->zk->startEventMonitoring(
-            [$this, 'handleEvent'],
-            $timeout
-        );
+        try {
+            return $this->zk->startEventMonitoring(
+                [$this, 'handleEvent'],
+                $timeout
+            );
+        } finally {
+            $this->isMonitoring = false;
+        }
     }
 
     /**

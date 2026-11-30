@@ -1,6 +1,36 @@
 # Change log
 All notable changes to `jmrashed/zkteco` will be documented in this file
 
+## Version 2.2.0 (unreleased)
+### What's Changed
+#### ✨ New Features
+- **NEW**: Comm Key authentication
+- **NEW**: TCP transport and `auto` mode (UDP stays the default)
+- **NEW**: Configurable timeout, `setTimeout()`, `connectWithRetry()`, `isConnected()`, `getActiveProtocol()`, `ping()`
+- **NEW**: `getDeviceOption()`, `setDeviceOption()`, `refreshData()`, `startEnroll()`, `startVerify()`, `cancelCapture()`, `unlockDoorFor()`, voice index for `testVoice()`
+- **NEW**: `pushUsers()`, `getAttendanceSince()`
+- **NEW**: `postAttendance()` / `postUsers()` HTTP sync with batches and a saved position
+- **NEW**: Signed webhooks and local event listeners (`WebhookDispatcher`)
+- **NEW**: ADMS / iClock push endpoint (`AdmsServer`) with a serial number allow list
+- **NEW**: Laravel auto-discovery, `config/zkteco.php`, `ZKTeco` facade
+- **NEW**: Labels for Break-out, Break-in, Face, Palm, Enroller and Manager
+
+#### 🐛 Bug Fixes
+- **FIXED**: Real-time event monitoring works on Windows (it no longer uses `MSG_DONTWAIT`)
+- **FIXED**: Real-time packets are now read as protocol events and acknowledged. The earlier parser read the event type from the wrong place.
+- **FIXED**: `connect()` could treat a reply left from an earlier session as success
+- **FIXED**: The README quick start had a broken `use` line
+
+#### ⚠️ Upgrade notes
+- Real-time events: `uid` is now the numeric badge ID (or 0). New keys `id` and `punch`. `state` is the verification method. `door_close`, `user_delete`, `system_start` and `system_shutdown` are no longer reported.
+- Returning `false` from a monitoring callback now stops monitoring. Monitoring also unregisters from the device when it ends.
+- `setUser()` accepts a `userid` of up to 24 characters (before: 9). The record sent to the device has the same layout.
+- `Util::getAttState()`, `getAttType()` and `getUserRole()` return labels for the new values instead of "Unknown" / "Undefined".
+- Laravel now discovers the service provider automatically. If you registered it by hand, you can remove that line.
+
+#### 🧪 Testing
+- New tests use a simulated device over real UDP and TCP sockets. The new device features have not been verified on physical hardware.
+
 ## Version 2.1.1 at 29 November 2026
 ### What's Changed
 #### 🐛 Bug Fixes

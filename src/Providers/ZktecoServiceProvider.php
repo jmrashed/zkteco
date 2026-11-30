@@ -3,46 +3,60 @@
 namespace Jmrashed\Zkteco\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Jmrashed\Zkteco\Lib\Webhook\WebhookDispatcher;
+use Jmrashed\Zkteco\Lib\ZKTeco;
 
 /**
- * Service provider for Zkteco library integration.
- *
- * This service provider is responsible for registering services related to the Zkteco library
- * within the Laravel application.
+ * Laravel integration: config file and a ZKTeco binding built from it.
  */
 class ZktecoServiceProvider extends ServiceProvider
 {
+  private const CONFIG = __DIR__ . '/../../config/zkteco.php';
+
   /**
    * Bootstrap any application services.
-   *
-   * This method is called during the Laravel application bootstrap process.
-   * It's a good place to perform tasks that don't directly involve registering services with the application container.
-   *
-   * In this example, the `boot` method is currently empty, but it could be used for tasks like:
-   *  - Registering blade directives or view composers for Zkteco related functionalities.
-   *  - Publishing configuration files for the Zkteco library.
    *
    * @return void
    */
   public function boot()
   {
-    // Code for bootstrapping the service provider (currently empty)
+    if ($this->app->runningInConsole()) {
+      $this->publishes([self::CONFIG => $this->app->configPath('zkteco.php')], 'zkteco-config');
+    }
   }
 
   /**
    * Register services.
    *
-   * This method is called when the service provider is registered with the Laravel application.
-   * It's the primary method for registering services with the application container.
-   *
-   * In this example, the `register` method is currently empty, but it could be used for tasks like:
-   *  - Registering the Zkteco helper classes or facade as singletons.
-   *  - Binding contracts or interfaces to concrete Zkteco library implementations.
+   * Each resolve returns a new client, so long-running workers never share a socket.
+   * The AdmsServer is not registered: build it yourself with your allowed serial numbers.
    *
    * @return void
    */
   public function register()
   {
-    // Code for registering services (currently empty)
+    $this->mergeConfigFrom(self::CONFIG, 'zkteco');
+
+    $this->app->bind(ZKTeco::class, function ($app) {
+      $config = $app['config']->get('zkteco');
+
+      $zk = new ZKTeco(
+        (string) $config['ip'],
+        (int) $config['port'],
+        (int) $config['comm_key'],
+        (string) $config['protocol'],
+        (float) $config['timeout']
+      );
+
+      if (!empty($config['webhook']['url'])) {
+        $zk->setWebhookDispatcher((new WebhookDispatcher())->addEndpoint(
+          $config['webhook']['url'],
+          $config['webhook']['secret'] ?? null,
+          $config['webhook']['events'] ?? ['*']
+        ));
+      }
+
+      return $zk;
+    });
   }
 }

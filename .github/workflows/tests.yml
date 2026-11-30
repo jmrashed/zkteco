@@ -30,5 +30,8 @@ jobs:
       - name: Install dependencies
         run: composer update --prefer-dist --no-interaction --no-progress
 
+      - name: Lint PHP files
+        run: find src tests examples config -name "*.php" -print0 | xargs -0 -n1 php -l
+
       - name: Run test suite
         run: vendor/bin/phpunit

@@ -21,6 +21,8 @@ use Jmrashed\Zkteco\Lib\Helper\User;
 use Jmrashed\Zkteco\Lib\Helper\Util;
 use Jmrashed\Zkteco\Lib\Helper\Version;
 use Jmrashed\Zkteco\Lib\Helper\WorkCode;
+use Jmrashed\Zkteco\Lib\Sync\AttendanceSync;
+use Jmrashed\Zkteco\Lib\Webhook\WebhookDispatcher;
 
 class ZKTeco
 {
@@ -33,32 +35,210 @@ class ZKTeco
     public string $_section = '';
     private ?EventMonitor $_eventMonitor = null;
 
-/**
- * ZKLib constructor.
- *
- * @param string $ip Device IP address.
- * @param int $port Port number. Default: 4370.
- */
-    public function __construct(string $ip, int $port = 4370)
+    /** Transport requested by the caller: udp, tcp or auto. */
+    private string $_protocol = 'udp';
+    /** Transport of the current socket. */
+    private string $_transport = 'udp';
+    private bool $_connected = false;
+    private float $_timeout = 60.5;
+    public int $_comm_key = 0;
+    /** True while startEventMonitoring() is listening. */
+    public bool $_monitoring = false;
+    private ?WebhookDispatcher $_webhooks = null;
+
+    /**
+     * @param string $ip Device IP address.
+     * @param int $port Port number.
+     * @param int $commKey Device Comm Key (communication password). 0 means none.
+     * @param string $protocol 'udp' (default), 'tcp', or 'auto' (TCP, then UDP).
+     * @param float $timeout Socket timeout in seconds.
+     */
+    public function __construct(string $ip, int $port = 4370, int $commKey = 0, string $protocol = 'udp', float $timeout = 60.5)
     {
-        // Set the IP address and port.
+        if (!in_array($protocol, ['udp', 'tcp', 'auto'], true)) {
+            throw new \InvalidArgumentException("Unsupported protocol '{$protocol}'. Use 'udp', 'tcp' or 'auto'.");
+        }
+
         $this->_ip = $ip;
         $this->_port = $port;
+        $this->_comm_key = $commKey;
+        $this->_protocol = $protocol;
 
-        // Create a UDP socket.
+        // The UDP socket is created up front, as in earlier versions. TCP sockets are created on connect().
         $this->_zkclient = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
 
         if ($this->_zkclient === false) {
             throw new \RuntimeException('Socket creation failed: ' . socket_strerror(socket_last_error()));
         }
 
-        // Set the receive timeout to 60 seconds and 500 milliseconds.
-        $timeout = ['sec' => 60, 'usec' => 500000];
-        $result = socket_set_option($this->_zkclient, SOL_SOCKET, SO_RCVTIMEO, $timeout);
+        $this->setTimeout($timeout);
+    }
 
-        if ($result === false) {
-            throw new \RuntimeException('Setting socket timeout failed: ' . socket_strerror(socket_last_error($this->_zkclient)));
+    /**
+     * Set the socket send and receive timeout.
+     *
+     * @param float $seconds Must be greater than 0.
+     */
+    public function setTimeout(float $seconds): void
+    {
+        if ($seconds <= 0) {
+            throw new \InvalidArgumentException('Timeout must be greater than 0.');
         }
+        $this->_timeout = $seconds;
+
+        if ($this->_zkclient) {
+            $timeout = ['sec' => (int) $seconds, 'usec' => (int) (($seconds - (int) $seconds) * 1000000)];
+            if (
+                socket_set_option($this->_zkclient, SOL_SOCKET, SO_RCVTIMEO, $timeout) === false ||
+                socket_set_option($this->_zkclient, SOL_SOCKET, SO_SNDTIMEO, $timeout) === false
+            ) {
+                throw new \RuntimeException('Setting socket timeout failed: ' . socket_strerror(socket_last_error($this->_zkclient)));
+            }
+        }
+    }
+
+    /** Make sure the socket matches the transport. TCP always gets a fresh one. */
+    private function _openSocket(string $transport): bool
+    {
+        if ($transport === 'udp' && $this->_transport === 'udp' && $this->_zkclient) {
+            return true;
+        }
+
+        $this->_closeSocket();
+        $this->_transport = $transport;
+        $socket = $transport === 'tcp'
+            ? socket_create(AF_INET, SOCK_STREAM, SOL_TCP)
+            : socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
+
+        if ($socket === false) {
+            return false;
+        }
+        $this->_zkclient = $socket;
+        $this->setTimeout($this->_timeout);
+
+        if ($transport === 'udp') {
+            return true;
+        }
+
+        // Non-blocking connect so that an unreachable host respects the timeout.
+        socket_set_nonblock($socket);
+        if (!@socket_connect($socket, $this->_ip, $this->_port)) {
+            $read = null;
+            $write = [$socket];
+            $except = [$socket];
+            $wait = min($this->_timeout, 5.0);
+            $ready = @socket_select($read, $write, $except, (int) $wait, (int) (($wait - (int) $wait) * 1000000));
+            if (!$ready || $except || socket_get_option($socket, SOL_SOCKET, SO_ERROR) !== 0) {
+                $this->_closeSocket();
+                return false;
+            }
+        }
+        socket_set_block($socket);
+
+        return true;
+    }
+
+    private function _closeSocket(): void
+    {
+        if ($this->_zkclient) {
+            socket_close($this->_zkclient);
+            $this->_zkclient = null;
+        }
+    }
+
+    /**
+     * Send one protocol packet over the current transport. Internal use.
+     */
+    public function _send(string $packet): bool
+    {
+        if (!$this->_zkclient) {
+            return false;
+        }
+
+        if ($this->_transport === 'udp') {
+            return @socket_sendto($this->_zkclient, $packet, strlen($packet), 0, $this->_ip, $this->_port) !== false;
+        }
+
+        $frame = Util::TCP_MAGIC . pack('V', strlen($packet)) . $packet;
+        while ($frame !== '') {
+            $sent = @socket_write($this->_zkclient, $frame);
+            if ($sent === false || $sent === 0) {
+                return false;
+            }
+            $frame = (string) substr($frame, $sent);
+        }
+
+        return true;
+    }
+
+    /**
+     * Receive one protocol packet. $data is left unchanged on failure. Internal use.
+     *
+     * @param string|null $data Receives the packet (without TCP framing).
+     * @param int $length Largest UDP datagram to read. Ignored for TCP.
+     * @return int|false Number of bytes received.
+     */
+    public function _receive(?string &$data, int $length = 1024): int|false
+    {
+        if (!$this->_zkclient) {
+            return false;
+        }
+
+        if ($this->_transport === 'udp') {
+            // Copies, so the sender address cannot overwrite the configured device address.
+            $ip = $this->_ip;
+            $port = $this->_port;
+            $buffer = '';
+            $bytes = @socket_recvfrom($this->_zkclient, $buffer, $length, 0, $ip, $port);
+            if ($bytes !== false) {
+                $data = $buffer;
+            }
+
+            return $bytes;
+        }
+
+        $header = $this->_readExact(8);
+        if ($header === false || substr($header, 0, 4) !== Util::TCP_MAGIC) {
+            return false;
+        }
+        $size = unpack('V', substr($header, 4))[1];
+        if ($size < 8 || $size > 16 * 1024 * 1024) {
+            return false;
+        }
+        $packet = $this->_readExact($size);
+        if ($packet === false) {
+            return false;
+        }
+        $data = $packet;
+
+        return $size;
+    }
+
+    /** Returns exactly $length bytes, or false. Partial data is never returned. */
+    private function _readExact(int $length): string|false
+    {
+        $buffer = '';
+        while (strlen($buffer) < $length) {
+            $chunk = '';
+            if (!@socket_recv($this->_zkclient, $chunk, $length - strlen($buffer), 0)) {
+                return false;
+            }
+            $buffer .= $chunk;
+        }
+
+        return $buffer;
+    }
+
+    /**
+     * True when the device answered and did not reject the command. Internal use.
+     */
+    public function _acknowledged(mixed $result): bool
+    {
+        if ($result === false || $result === null) {
+            return false;
+        }
+
+        return strlen($this->_data_recv) < 8 || unpack('v', $this->_data_recv)[1] !== Util::CMD_ACK_ERROR;
     }
 
     /**
@@ -85,14 +265,18 @@ class ZKTeco
 
         $buf = Util::createHeader($command, $chksum, $session_id, $reply_id, $command_string);
 
-        socket_sendto($this->_zkclient, $buf, strlen($buf), 0, $this->_ip, $this->_port);
+        if (!$this->_send($buf)) {
+            return false;
+        }
 
         try {
-            $bytes = socket_recvfrom($this->_zkclient, $this->_data_recv, 1024, 0, $this->_ip, $this->_port);
+            $received = null;
+            $bytes = $this->_receive($received, 1024);
 
             if ($bytes === false || $bytes === 0) {
                 return false;
             }
+            $this->_data_recv = $received;
 
             if (strlen($this->_data_recv) < 8) {
                 return false;
@@ -115,28 +299,265 @@ class ZKTeco
         }
     }
 
-/**
- * Connects to the device.
- *
- * @return bool True if successfully connected, otherwise false.
- */
+    /**
+     * Connects to the device, and authenticates when a Comm Key is set.
+     *
+     * @return bool True if successfully connected, otherwise false.
+     */
     public function connect()
     {
-        // Call the static method connect of the Connect class, passing $this (current instance)
-        // to connect to the device.
-        return Connect::connect($this);
+        $this->_connected = false;
+        $transports = $this->_protocol === 'auto' ? ['tcp', 'udp'] : [$this->_protocol];
+
+        foreach ($transports as $transport) {
+            if ($this->_openSocket($transport) && Connect::connect($this)) {
+                $this->_connected = true;
+                $this->_emit('device.connected', ['protocol' => $transport]);
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
-/**
- * Disconnects from the device.
- *
- * @return bool True if successfully disconnected, otherwise false.
- */
+    /**
+     * Connect with several attempts. The delay grows after each failed attempt.
+     */
+    public function connectWithRetry(int $attempts = 3, int $delayMs = 500): bool
+    {
+        $attempts = max(1, $attempts);
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            if ($this->connect()) {
+                return true;
+            }
+            if ($attempt < $attempts) {
+                usleep(max(0, $delayMs) * 1000 * $attempt);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Disconnects from the device.
+     *
+     * @return bool True if successfully disconnected, otherwise false.
+     */
     public function disconnect()
     {
-        // Call the static method disconnect of the Connect class, passing $this (current instance)
-        // to disconnect from the device.
-        return Connect::disconnect($this);
+        $result = Connect::disconnect($this);
+
+        if ($this->_connected) {
+            $this->_connected = false;
+            $this->_emit('device.disconnected', []);
+        }
+        if ($this->_transport === 'tcp') {
+            $this->_closeSocket();
+        }
+
+        return $result;
+    }
+
+    /** True after a successful connect() and before disconnect(). It does not probe the device. */
+    public function isConnected(): bool
+    {
+        return $this->_connected;
+    }
+
+    /** 'udp' or 'tcp' while connected, otherwise null. */
+    public function getActiveProtocol(): ?string
+    {
+        return $this->_connected ? $this->_transport : null;
+    }
+
+    /**
+     * Time a separate connect handshake with the device.
+     *
+     * @return int|false Milliseconds, or false if the device did not answer.
+     */
+    public function ping(float $timeout = 1.0): int|false
+    {
+        $probe = new self($this->_ip, $this->_port, $this->_comm_key, $this->_protocol, $timeout);
+        $start = microtime(true);
+
+        if (!$probe->connect()) {
+            return false;
+        }
+        $milliseconds = (int) round((microtime(true) - $start) * 1000);
+        $probe->disconnect();
+
+        return $milliseconds;
+    }
+
+    /**
+     * Scramble the Comm Key with the session ID (the device's MakeKey algorithm).
+     *
+     * @return string 4-byte authentication token.
+     */
+    public static function makeCommKey(int $key, int $sessionId, int $ticks = 50): string
+    {
+        $reversed = 0;
+        for ($i = 0; $i < 32; $i++) {
+            $reversed = ($reversed << 1) | (($key >> $i) & 1);
+        }
+
+        $bytes = pack('V', ($reversed + $sessionId) & 0xFFFFFFFF) ^ 'ZKSO';
+        $bytes = substr($bytes, 2, 2) . substr($bytes, 0, 2);
+        $tick = chr($ticks & 0xFF);
+
+        return ($bytes[0] ^ $tick) . ($bytes[1] ^ $tick) . $tick . ($bytes[3] ^ $tick);
+    }
+
+    /**
+     * Read a device option such as '~SerialNumber'.
+     *
+     * @return string|false The value, or false if it could not be read.
+     */
+    public function getDeviceOption(string $key): string|false
+    {
+        return Device::getOption($this, $key);
+    }
+
+    /** Write a device option. A wrong value can misconfigure the device. */
+    public function setDeviceOption(string $key, string $value): bool
+    {
+        return Device::setOption($this, $key, $value);
+    }
+
+    /** Ask the device to reload its data. */
+    public function refreshData(): bool
+    {
+        return $this->_acknowledged($this->_command(Util::CMD_REFRESHDATA, ''));
+    }
+
+    /** Put the device into verification mode, optionally for one uid. */
+    public function startVerify(?int $uid = null): bool
+    {
+        return $this->_acknowledged($this->_command(Util::CMD_STARTVERIFY, $uid === null ? '' : pack('v', $uid)));
+    }
+
+    /**
+     * Start fingerprint enrollment on the device sensor.
+     *
+     * @param int|string $userid Badge/user ID, up to 24 characters.
+     * @param int $fingerId 0-9.
+     * @param int $flag 1 for a valid template.
+     */
+    public function startEnroll($userid, int $fingerId = 0, int $flag = 1): bool
+    {
+        return Device::startEnroll($this, (string) $userid, $fingerId, $flag);
+    }
+
+    /** Cancel an active enrollment or verification. */
+    public function cancelCapture(): bool
+    {
+        return $this->_acknowledged($this->_command(Util::CMD_CANCELCAPTURE, ''));
+    }
+
+    /** Open the door relay for 1 to 3600 seconds (command CMD_UNLOCK). */
+    public function unlockDoorFor(int $seconds = 3): bool
+    {
+        if (!Device::unlockFor($this, $seconds)) {
+            return false;
+        }
+        $this->_emit('door.unlocked', ['seconds' => $seconds]);
+
+        return true;
+    }
+
+    /**
+     * Create or update many users. The device is disabled while writing.
+     *
+     * @param array $users Each: uid (required), userid, name, password, role, cardno.
+     * @return array{total: int, succeeded: int, failed: int, failed_uids: int[]}
+     */
+    public function pushUsers(array $users): array
+    {
+        return User::setMany($this, $users);
+    }
+
+    /**
+     * Records strictly after $since. The full log is still downloaded.
+     *
+     * @param string $since "Y-m-d H:i:s" or "Y-m-d".
+     * @return array
+     */
+    public function getAttendanceSince(string $since)
+    {
+        $limit = strtotime($since);
+        if ($limit === false) {
+            throw new \InvalidArgumentException("Invalid date: {$since}");
+        }
+
+        return array_values(array_filter(
+            $this->getAttendance(),
+            fn ($record) => strtotime($record['timestamp']) > $limit
+        ));
+    }
+
+    /** Send events and sync requests through this dispatcher. Delivery is synchronous. */
+    public function setWebhookDispatcher(WebhookDispatcher $dispatcher): self
+    {
+        $this->_webhooks = $dispatcher;
+
+        return $this;
+    }
+
+    public function getWebhookDispatcher(): WebhookDispatcher
+    {
+        return $this->_webhooks ??= new WebhookDispatcher();
+    }
+
+    /** Dispatch an event if a dispatcher is set. Internal use. */
+    public function _emit(string $event, array $data): void
+    {
+        $this->_webhooks?->dispatch($event, ['device' => $this->_ip ?? null] + $data);
+    }
+
+    /**
+     * POST new attendance records to your API in batches. See AttendanceSync for options.
+     * The device log is never cleared. A failed device read looks like "no records".
+     */
+    public function postAttendance(string $url, array $options = []): array
+    {
+        $options += ['state_key' => ($this->_ip ?? 'device') . ':' . ($this->_port ?? 4370) . ' ' . $url];
+
+        $this->disableDevice();
+        try {
+            $records = $this->getAttendance();
+        } finally {
+            $this->enableDevice();
+        }
+
+        return (new AttendanceSync($this->getWebhookDispatcher()))->send($records, $url, $options);
+    }
+
+    /**
+     * POST the device users to your API. Passwords are never sent.
+     *
+     * @param array $options secret, headers, token.
+     */
+    public function postUsers(string $url, array $options = []): array
+    {
+        $this->disableDevice();
+        try {
+            $users = $this->getUser();
+        } finally {
+            $this->enableDevice();
+        }
+
+        $users = array_values(array_map(
+            fn ($user) => array_diff_key($user, ['password' => true]),
+            $users
+        ));
+        $headers = $options['headers'] ?? [];
+        if (!empty($options['token'])) {
+            $headers['Authorization'] = 'Bearer ' . $options['token'];
+        }
+
+        return $this->getWebhookDispatcher()->post($url, ['users' => $users], $options['secret'] ?? null, $headers, 'user.sync')
+            + ['total_users' => count($users)];
     }
 
 /**
@@ -310,7 +731,17 @@ class ZKTeco
     {
         // Call the static method set of the User class, passing $this (current instance),
         // along with the user data: $uid, $userid, $name, $password, $role, and $cardno.
-        return User::set($this, $uid, $userid, $name, $password, $role, $cardno);
+        return $this->_saveUser($uid, $userid, $name, $password, $role, $cardno);
+    }
+
+    private function _saveUser($uid, $userid, $name, $password, $role, $cardno)
+    {
+        $result = User::set($this, $uid, $userid, $name, $password, $role, $cardno);
+        if ($this->_webhooks && $this->_acknowledged($result)) {
+            $this->_emit('user.saved', ['uid' => $uid, 'userid' => $userid, 'name' => $name, 'role' => $role]);
+        }
+
+        return $result;
     }
 
 /**
@@ -331,7 +762,7 @@ class ZKTeco
  */
     public function updateUser($uid, $userid, $name, $password, $role = Util::LEVEL_USER, $cardno = 0)
     {
-        return User::set($this, $uid, $userid, $name, $password, $role, $cardno);
+        return $this->_saveUser($uid, $userid, $name, $password, $role, $cardno);
     }
 
 /**
@@ -414,7 +845,12 @@ class ZKTeco
     {
         // Call the static method remove of the User class, passing $this (current instance) and $uid (unique ID)
         // to remove the user from the device.
-        return User::remove($this, $uid);
+        $result = User::remove($this, $uid);
+        if ($this->_webhooks && $this->_acknowledged($result)) {
+            $this->_emit('user.deleted', ['uid' => $uid]);
+        }
+
+        return $result;
     }
 
 /**
@@ -561,7 +997,12 @@ class ZKTeco
     {
         // Call the static method clear of the Attendance class, passing $this (current instance)
         // to clear the attendance log of the device.
-        return Attendance::clear($this);
+        $result = Attendance::clear($this);
+        if ($this->_webhooks && $this->_acknowledged($result)) {
+            $this->_emit('attendance.cleared', []);
+        }
+
+        return $result;
     }
 
 /**
@@ -642,11 +1083,11 @@ class ZKTeco
  *
  * @return bool|mixed True if the voice test was successful, otherwise returns the result from Device::testVoice.
  */
-    public function testVoice()
+    public function testVoice(int $index = 0)
     {
         // Call the static method testVoice of the Device class, passing $this (current instance)
         // to perform the voice test.
-        return Device::testVoice($this);
+        return Device::testVoice($this, $index);
     }
 
 /**
@@ -844,15 +1285,15 @@ class ZKTeco
     }
 
 /**
- * Start real-time event monitoring with callback.
+ * Start real-time event monitoring with callback. Return false from the callback to stop.
  *
  * @param callable $callback Callback function to handle events.
  * @param int $timeout Monitoring timeout in seconds (0 = infinite).
  * @return bool Success status.
  */
-    public function startEventMonitoring(callable $callback, $timeout = 0)
+    public function startEventMonitoring(callable $callback, $timeout = 0, int $eventMask = Util::EF_DEFAULT)
     {
-        return Device::startEventMonitoring($this, $callback, $timeout);
+        return Device::startEventMonitoring($this, $callback, $timeout, $eventMask);
     }
 
 /**

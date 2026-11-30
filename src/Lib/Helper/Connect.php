@@ -20,6 +20,10 @@ class Connect
         // Set the current section of the code.
         $self->_section = __METHOD__;
 
+        // Drop any reply from an earlier session, so it cannot count as an answer.
+        $self->_data_recv = '';
+        $self->_session_id = 0;
+
         // Define command and other necessary variables.
         $command = Util::CMD_CONNECT;
         $command_string = '';
@@ -31,11 +35,14 @@ class Connect
         $buf = Util::createHeader($command, $chksum, $session_id, $reply_id, $command_string);
 
         // Send the command to the ZKTeco device.
-        socket_sendto($self->_zkclient, $buf, strlen($buf), 0, $self->_ip, $self->_port);
+        $self->_send($buf);
 
         try {
             // Attempt to receive data from the device.
-            @socket_recvfrom($self->_zkclient, $self->_data_recv, 1024, 0, $self->_ip, $self->_port);
+            $received = null;
+            if ($self->_receive($received, 1024) !== false) {
+                $self->_data_recv = $received;
+            }
 
             // If data is received, process it.
             if (strlen($self->_data_recv) > 0) {
@@ -52,6 +59,17 @@ class Connect
 
                 // Set the session ID in the ZKTeco instance.
                 $self->_session_id = $session;
+
+                // A protected device answers "unauthorized" until the Comm Key is sent.
+                // Without a key the earlier behaviour is kept (the reply counts as valid).
+                if ($self->_comm_key !== 0 && unpack('v', $self->_data_recv)[1] === Util::CMD_ACK_UNAUTH) {
+                    $reply = $self->_command(Util::CMD_AUTH, ZKTeco::makeCommKey($self->_comm_key, $session));
+                    if ($reply === false || unpack('v', $self->_data_recv)[1] !== Util::CMD_ACK_OK) {
+                        $self->_session_id = 0;
+                        return false;
+                    }
+                    return true;
+                }
 
                 // Check if the received data is valid.
                 return Util::checkValid($self->_data_recv);
@@ -96,11 +114,14 @@ class Connect
         $buf = Util::createHeader($command, $chksum, $session_id, $reply_id, $command_string);
 
         // Send the command to the ZKTeco device.
-        socket_sendto($self->_zkclient, $buf, strlen($buf), 0, $self->_ip, $self->_port);
+        $self->_send($buf);
 
         try {
             // Attempt to receive data from the device.
-            @socket_recvfrom($self->_zkclient, $self->_data_recv, 1024, 0, $self->_ip, $self->_port);
+            $received = null;
+            if ($self->_receive($received, 1024) !== false) {
+                $self->_data_recv = $received;
+            }
 
             // Reset the session ID in the ZKTeco instance.
             $self->_session_id = 0;
