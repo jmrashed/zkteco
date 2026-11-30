@@ -27,6 +27,7 @@ These badges are live, so the numbers update automatically.
 
 - [Full documentation](https://jmrashed.github.io/blogs/zkteco-laravel-package-documentation/)
 - [Features](#features)
+- [What you get, and how it was checked](#what-you-get-and-how-it-was-checked)
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -57,6 +58,28 @@ These badges are live, so the numbers update automatically.
 - **Integration:** HTTP sync, signed webhooks, an ADMS / iClock push endpoint, and Laravel config with a facade
 
 Support varies between device models and firmware. Test against your own device before using it in production.
+
+## What you get, and how it was checked
+
+Added or changed in 2.2.0. The last column shows the evidence behind each row, so you can decide what to test before you rely on it.
+
+| Feature | What it does | How it was checked |
+|---|---|---|
+| **UDP, TCP and auto mode** | UDP by default, or TCP, or TCP with UDP fallback | Simulated device |
+| **Comm Key** | Connects to password-protected devices | Simulated device |
+| **Real-time events** | Receives and acknowledges live events, on Linux and Windows | Simulated device |
+| **API sync** | Sends batches and never clears the device log. With a state file, it resumes after a failure | Automated tests |
+| **Signed webhooks** | HMAC-SHA256 signatures, with a time limit against replayed requests | Automated tests, plus a manual check over local HTTP |
+| **ADMS push** | Receives device data over HTTP, only from listed serial numbers [1] | Simulated requests |
+| **Laravel** | Auto-discovery, config file and facade | Manual smoke test on Laravel 13 [2] |
+| **PHP 8.1 to 8.5** | The test suite runs on each version | CI on Linux |
+
+[1] Serial numbers can be faked. Also restrict access by IP address or VPN.<br>
+[2] The discovery entry was checked, but the test registered the provider manually.
+
+> **Hardware status:** the new 2.2.0 device features and the ADMS endpoint have **not been verified on physical hardware**. The simulated device was written together with this library (for Comm Key, it uses the library's own key function), so passing tests show that the code behaves as intended, not that your device agrees. Please [report your results](https://github.com/jmrashed/zkteco/issues) with the device model, firmware version and transport (UDP or TCP). Remove names, passwords and biometric data first.
+
+**By design:** this library does not create attendance punches on a device. It can still clear the attendance log with `clearAttendance()`.
 
 ## How it works
 
