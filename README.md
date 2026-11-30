@@ -27,6 +27,7 @@ These badges are live, so the numbers update automatically.
 
 - [Full documentation](https://jmrashed.github.io/blogs/zkteco-laravel-package-documentation/)
 - [Features](#features)
+- [How it works](#how-it-works)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
@@ -56,6 +57,24 @@ These badges are live, so the numbers update automatically.
 - **Integration:** HTTP sync, signed webhooks, an ADMS / iClock push endpoint, and Laravel config with a facade
 
 Support varies between device models and firmware. Test against your own device before using it in production.
+
+## How it works
+
+There are two ways to get data from a device: your server connects to it, or the device sends data to your server.
+
+<p align="center">
+  <a href="./src/Assets/zkteco-overview.svg">
+    <img src="./src/Assets/zkteco-overview.svg" alt="Two ways to get data from a device. A: your PHP app reaches the device on port 4370 over UDP or TCP, then passes data to your system with sync or webhooks. B: with ADMS, the device sends HTTP requests to AdmsServer on your web server, which passes data to your system with callbacks or webhooks." width="800">
+  </a>
+</p>
+<p align="center"><em>Choose A when your server can reach the device, and B when only the device can reach your server.</em></p>
+
+| Diagram | What it shows |
+|---|---|
+| [Connecting](#connection-options) | UDP, TCP, `auto` mode and the Comm Key |
+| [Real-time events](#36-real-time-event-monitoring) | Messages from subscribing to unsubscribing |
+| [API sync](#sync-to-your-api) | Batches, failures and resuming |
+| [ADMS push](#adms--iclock-push-endpoint) | Requests for setup, attendance and commands |
 
 ## Requirements
 
@@ -99,6 +118,13 @@ if ($zk->connect()) {
 ```
 
 ## Connection options
+
+<p align="center">
+  <a href="./src/Assets/zkteco-connect.svg">
+    <img src="./src/Assets/zkteco-connect.svg" alt="Flowchart of connect(). Pick UDP, TCP, or auto, which tries TCP first. With no answer, auto tries UDP next, otherwise the result is false. An OK answer means connected. For an unauthorized answer without a Comm Key, the result is true but reads return nothing. With a Comm Key, the result is true if the device accepts it; otherwise auto tries UDP next, or the result is false." width="800">
+  </a>
+</p>
+<p align="center"><em>A true result without a Comm Key does not prove that you can read data.</em></p>
 
 *New in 2.2.0.* `new ZKTeco($ip)` works as before: UDP, no Comm Key, 60.5-second timeout.
 
@@ -651,6 +677,13 @@ $timezones = $zk->getGroupTimezones(5);
 
 ### 36. Real-time Event Monitoring
 
+<p align="center">
+  <a href="./src/Assets/zkteco-realtime.svg">
+    <img src="./src/Assets/zkteco-realtime.svg" alt="Sequence of real-time monitoring. The library subscribes and the device replies OK. For each event, the library acknowledges it, calls your callback, then sends the webhook if one is set. This repeats until the timeout, until the callback returns false, or until stopEventMonitoring is called. The library then unsubscribes." width="800">
+  </a>
+</p>
+<p align="center"><em>The device is acknowledged before your callback runs.</em></p>
+
 #### 36.1 Get Real-time Events
 ```php
 // Get real-time events with timeout
@@ -861,6 +894,13 @@ $records = $zk->getAttendanceSince('2026-12-01 09:00:00');
 
 ## Sync to your API
 
+<p align="center">
+  <a href="./src/Assets/zkteco-sync.svg">
+    <img src="./src/Assets/zkteco-sync.svg" alt="Flowchart of postAttendance(). Disable the device, read the full log and enable it. Keep only records not sent before, oldest first. POST batches of up to 500 records. After a 2xx reply, save the position if a state file is set and continue. On failure, stop with success false, and the next run resumes. When no batch is left, finish with success true. The device log is never cleared, your API must ignore duplicates, and zero new records can also mean the device read failed." width="800">
+  </a>
+</p>
+<p align="center"><em>With a state file, a failed run continues from the first batch that was not delivered.</em></p>
+
 *New in 2.2.0.*
 
 ```php
@@ -936,6 +976,13 @@ if (! $valid) {
 The signature is `sha256=` plus HMAC-SHA256 of `<timestamp>.<body>`. Requests older than 5 minutes are rejected. To also block replays inside that window, store the payload `id` and reject repeats.
 
 ## ADMS / iClock push endpoint
+
+<p align="center">
+  <a href="./src/Assets/zkteco-adms.svg">
+    <img src="./src/Assets/zkteco-adms.svg" alt="Sequence of ADMS requests. A serial number that is not on the list gets 403. The device asks for settings with GET cdata. It sends attendance with POST cdata; AdmsServer calls onAttendance and replies OK with a count, or sends no OK if your code throws. Queued commands are collected with GET getrequest, and the device reports results with POST devicecmd, which removes the command from the queue." width="800">
+  </a>
+</p>
+<p align="center"><em>User commands are retried until confirmed. Unlock, reboot and clear-log commands are sent only once.</em></p>
 
 *New in 2.2.0.* Some devices can send data to your server over HTTP (their "Cloud Server" or "ADMS" setting). This helps when your server cannot reach the device. Route `/iclock/cdata`, `/iclock/getrequest` and `/iclock/devicecmd` to a script like this:
 

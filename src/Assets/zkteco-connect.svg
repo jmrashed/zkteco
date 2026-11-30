@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="690" viewBox="0 0 800 690" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<rect width="800" height="690" fill="#0b1224"/>
+<text x="400.0" y="38" font-size="24" fill="#f8fafc" text-anchor="middle" font-weight="700">What connect() does</text>
+<rect x="105.0" y="62" width="330" height="62" rx="10" fill="#111c36" stroke="#60a5fa" stroke-width="1.5"/>
+<text x="270.0" y="87.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Pick a transport</text>
+<text x="270.0" y="110.5" font-size="15" fill="#cbd5e1" text-anchor="middle">udp (default), tcp, or auto: TCP first</text>
+<rect x="105.0" y="156" width="330" height="56" rx="10" fill="#111c36" stroke="#60a5fa" stroke-width="1.5"/>
+<text x="270.0" y="190.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Send the connect request</text>
+<rect x="105.0" y="254" width="330" height="56" rx="10" fill="#111c36" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="270.0" y="288.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Did the device answer?</text>
+<rect x="105.0" y="358" width="330" height="56" rx="10" fill="#111c36" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="270.0" y="392.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Answer says &quot;unauthorized&quot;?</text>
+<rect x="105.0" y="462" width="330" height="56" rx="10" fill="#111c36" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="270.0" y="496.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Did you pass a Comm Key?</text>
+<rect x="105.0" y="566" width="330" height="66" rx="10" fill="#111c36" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="270.0" y="593.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Send the scrambled key</text>
+<text x="270.0" y="616.5" font-size="15" fill="#cbd5e1" text-anchor="middle">accepted by the device?</text>
+<polyline points="270,124 270,156" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 270 156 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<polyline points="270,212 270,254" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 270 254 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<polyline points="270,310 270,358" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 270 358 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<polyline points="270,414 270,462" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 270 462 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<polyline points="270,518 270,566" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 270 566 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<rect x="276" y="322" width="35" height="22" rx="4" fill="#0b1224"/>
+<text x="294" y="337" font-size="15" fill="#cbd5e1" text-anchor="middle">yes</text>
+<rect x="276" y="426" width="35" height="22" rx="4" fill="#0b1224"/>
+<text x="294" y="441" font-size="15" fill="#cbd5e1" text-anchor="middle">yes</text>
+<rect x="276" y="530" width="35" height="22" rx="4" fill="#0b1224"/>
+<text x="294" y="545" font-size="15" fill="#cbd5e1" text-anchor="middle">yes</text>
+<rect x="560" y="254" width="218" height="56" rx="10" fill="#111c36" stroke="#f87171" stroke-width="1.5"/>
+<text x="669.0" y="276.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">auto: try UDP next</text>
+<text x="669.0" y="299.5" font-size="15" fill="#cbd5e1" text-anchor="middle">otherwise false</text>
+<polyline points="435,282 560,282" fill="none" stroke="#f87171" stroke-width="2.5"/>
+<path d="M 560 282 l -12 -6 v 12 z" fill="#f87171"/>
+<rect x="483" y="258" width="28" height="22" rx="4" fill="#0b1224"/>
+<text x="497" y="273" font-size="15" fill="#f87171" text-anchor="middle">no</text>
+<rect x="560" y="358" width="218" height="56" rx="10" fill="#111c36" stroke="#4ade80" stroke-width="1.5"/>
+<text x="669.0" y="380.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">true if OK</text>
+<text x="669.0" y="403.5" font-size="15" fill="#cbd5e1" text-anchor="middle">connected</text>
+<polyline points="435,386 560,386" fill="none" stroke="#4ade80" stroke-width="2.5"/>
+<path d="M 560 386 l -12 -6 v 12 z" fill="#4ade80"/>
+<rect x="483" y="362" width="28" height="22" rx="4" fill="#0b1224"/>
+<text x="497" y="377" font-size="15" fill="#4ade80" text-anchor="middle">no</text>
+<rect x="560" y="455" width="218" height="70" rx="10" fill="#111c36" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="669.0" y="473.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">true, but limited</text>
+<text x="669.0" y="496.0" font-size="15" fill="#cbd5e1" text-anchor="middle">as in 2.1.x:</text>
+<text x="669.0" y="519.0" font-size="15" fill="#cbd5e1" text-anchor="middle">reads return nothing</text>
+<polyline points="435,490 560,490" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+<path d="M 560 490 l -12 -6 v 12 z" fill="#fbbf24"/>
+<rect x="483" y="466" width="28" height="22" rx="4" fill="#0b1224"/>
+<text x="497" y="481" font-size="15" fill="#fbbf24" text-anchor="middle">no</text>
+<rect x="560" y="551" width="218" height="40" rx="10" fill="#111c36" stroke="#4ade80" stroke-width="1.5"/>
+<text x="669.0" y="577.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">true: connected</text>
+<polyline points="435,582 500,582 500,571 560,571" fill="none" stroke="#4ade80" stroke-width="2.5"/>
+<path d="M 560 571 l -12 -6 v 12 z" fill="#4ade80"/>
+<rect x="450" y="558" width="35" height="22" rx="4" fill="#0b1224"/>
+<text x="468" y="573" font-size="15" fill="#4ade80" text-anchor="middle">yes</text>
+<rect x="560" y="610" width="218" height="56" rx="10" fill="#111c36" stroke="#f87171" stroke-width="1.5"/>
+<text x="669.0" y="632.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">auto: try UDP next</text>
+<text x="669.0" y="655.5" font-size="15" fill="#cbd5e1" text-anchor="middle">otherwise false</text>
+<polyline points="435,616 500,616 500,638 560,638" fill="none" stroke="#f87171" stroke-width="2.5"/>
+<path d="M 560 638 l -12 -6 v 12 z" fill="#f87171"/>
+<rect x="454" y="639" width="28" height="22" rx="4" fill="#0b1224"/>
+<text x="468" y="654" font-size="15" fill="#f87171" text-anchor="middle">no</text>
+</svg>

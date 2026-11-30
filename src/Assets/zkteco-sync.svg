@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<rect width="800" height="800" fill="#0b1224"/>
+<text x="400.0" y="38" font-size="24" fill="#f8fafc" text-anchor="middle" font-weight="700">How postAttendance() syncs</text>
+<rect x="70.0" y="62" width="420" height="66" rx="10" fill="#111c36" stroke="#60a5fa" stroke-width="1.5"/>
+<text x="280.0" y="89.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Disable device, read the full log, enable it</text>
+<text x="280.0" y="112.5" font-size="15" fill="#cbd5e1" text-anchor="middle">the device is free again before anything is sent</text>
+<rect x="70.0" y="162" width="420" height="66" rx="10" fill="#111c36" stroke="#60a5fa" stroke-width="1.5"/>
+<text x="280.0" y="189.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Keep only records not sent before</text>
+<text x="280.0" y="212.5" font-size="15" fill="#cbd5e1" text-anchor="middle">compared with the state file, oldest first</text>
+<rect x="70.0" y="268" width="420" height="56" rx="10" fill="#111c36" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="280.0" y="302.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Any batch left to send?</text>
+<rect x="70.0" y="374" width="420" height="66" rx="10" fill="#111c36" stroke="#60a5fa" stroke-width="1.5"/>
+<text x="280.0" y="401.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">POST the next batch (500 records)</text>
+<text x="280.0" y="424.5" font-size="15" fill="#cbd5e1" text-anchor="middle">retries network errors, 408, 429 and 5xx</text>
+<rect x="70.0" y="490" width="420" height="56" rx="10" fill="#111c36" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="280.0" y="524.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Did your API reply 2xx?</text>
+<rect x="70.0" y="596" width="420" height="56" rx="10" fill="#111c36" stroke="#4ade80" stroke-width="1.5"/>
+<text x="280.0" y="618.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Save the position</text>
+<text x="280.0" y="641.5" font-size="15" fill="#cbd5e1" text-anchor="middle">only when you set a state_file</text>
+<polyline points="280,128 280,162" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 280 162 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<polyline points="280,228 280,268" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 280 268 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<polyline points="280,324 280,374" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 280 374 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<polyline points="280,440 280,490" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 280 490 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<polyline points="280,546 280,596" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+<path d="M 280 596 l -6 -12 h 12 z" fill="#cbd5e1"/>
+<rect x="286" y="339" width="35" height="22" rx="4" fill="#0b1224"/>
+<text x="304" y="354" font-size="15" fill="#cbd5e1" text-anchor="middle">yes</text>
+<rect x="286" y="561" width="35" height="22" rx="4" fill="#0b1224"/>
+<text x="304" y="576" font-size="15" fill="#cbd5e1" text-anchor="middle">yes</text>
+<polyline points="70,624 34,624 34,296 70,296" fill="none" stroke="#4ade80" stroke-width="2.5"/>
+<path d="M 70 296 l -12 -6 v 12 z" fill="#4ade80"/>
+<rect x="580" y="268" width="200" height="56" rx="10" fill="#111c36" stroke="#4ade80" stroke-width="1.5"/>
+<text x="680.0" y="290.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Finished</text>
+<text x="680.0" y="313.5" font-size="15" fill="#cbd5e1" text-anchor="middle">success = true</text>
+<polyline points="490,296 580,296" fill="none" stroke="#4ade80" stroke-width="2.5"/>
+<path d="M 580 296 l -12 -6 v 12 z" fill="#4ade80"/>
+<rect x="521" y="272" width="28" height="22" rx="4" fill="#0b1224"/>
+<text x="535" y="287" font-size="15" fill="#4ade80" text-anchor="middle">no</text>
+<rect x="580" y="476" width="200" height="84" rx="10" fill="#111c36" stroke="#f87171" stroke-width="1.5"/>
+<text x="680.0" y="501.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Stop</text>
+<text x="680.0" y="524.0" font-size="15" fill="#cbd5e1" text-anchor="middle">success = false</text>
+<text x="680.0" y="547.0" font-size="15" fill="#cbd5e1" text-anchor="middle">next run resumes</text>
+<polyline points="490,518 580,518" fill="none" stroke="#f87171" stroke-width="2.5"/>
+<path d="M 580 518 l -12 -6 v 12 z" fill="#f87171"/>
+<rect x="521" y="494" width="28" height="22" rx="4" fill="#0b1224"/>
+<text x="535" y="509" font-size="15" fill="#f87171" text-anchor="middle">no</text>
+<rect x="20" y="686" width="760" height="90" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+<text x="400.0" y="714.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">The device log is never cleared</text>
+<text x="400.0" y="737.0" font-size="15" fill="#cbd5e1" text-anchor="middle">Delivery is &quot;at least once&quot;: your API must ignore duplicates.</text>
+<text x="400.0" y="760.0" font-size="15" fill="#cbd5e1" text-anchor="middle">Zero new records can also mean the device read failed.</text>
+</svg>

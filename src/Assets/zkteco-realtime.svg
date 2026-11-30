@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="620" viewBox="0 0 800 620" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<rect width="800" height="620" fill="#0b1224"/>
+<text x="400.0" y="38" font-size="24" fill="#f8fafc" text-anchor="middle" font-weight="700">Real-time events: startEventMonitoring()</text>
+<rect x="15" y="58" width="210" height="62" rx="10" fill="#111c36" stroke="#4ade80" stroke-width="1.5"/>
+<text x="120.0" y="83.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">ZKTeco device</text>
+<text x="120.0" y="106.5" font-size="14" fill="#4ade80" text-anchor="middle" font-family="Consolas, monospace">port 4370</text>
+<line x1="120" y1="120" x2="120" y2="600" stroke="#334155" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="295" y="58" width="210" height="62" rx="10" fill="#111c36" stroke="#60a5fa" stroke-width="1.5"/>
+<text x="400.0" y="83.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Library</text>
+<text x="400.0" y="106.5" font-size="14" fill="#60a5fa" text-anchor="middle" font-family="Consolas, monospace">jmrashed/zkteco</text>
+<line x1="400" y1="120" x2="400" y2="600" stroke="#334155" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="575" y="58" width="210" height="62" rx="10" fill="#111c36" stroke="#c084fc" stroke-width="1.5"/>
+<text x="680.0" y="83.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Your code</text>
+<text x="680.0" y="106.5" font-size="14" fill="#c084fc" text-anchor="middle" font-family="Consolas, monospace">callback</text>
+<line x1="680" y1="120" x2="680" y2="600" stroke="#334155" stroke-width="2" stroke-dasharray="4 6"/>
+<polyline points="400,162 120,162" fill="none" stroke="#60a5fa" stroke-width="2.5"/>
+<path d="M 120 162 l 12 -6 v 12 z" fill="#60a5fa"/>
+<rect x="180" y="138" width="160" height="22" rx="4" fill="#0b1224"/>
+<text x="260.0" y="153" font-size="15" fill="#60a5fa" text-anchor="middle">subscribe to events</text>
+<polyline points="120,208 400,208" fill="none" stroke="#4ade80" stroke-width="2.5"/>
+<path d="M 400 208 l -12 -6 v 12 z" fill="#4ade80"/>
+<rect x="246" y="184" width="28" height="22" rx="4" fill="#0b1224"/>
+<text x="260.0" y="199" font-size="15" fill="#4ade80" text-anchor="middle">OK</text>
+<rect x="14" y="234" width="772" height="32" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+<text x="400.0" y="256.0" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">Someone scans a finger, face or card</text>
+<polyline points="120,306 400,306" fill="none" stroke="#4ade80" stroke-width="2.5"/>
+<path d="M 400 306 l -12 -6 v 12 z" fill="#4ade80"/>
+<rect x="207" y="282" width="106" height="22" rx="4" fill="#0b1224"/>
+<text x="260.0" y="297" font-size="15" fill="#4ade80" text-anchor="middle">event packet</text>
+<polyline points="400,352 120,352" fill="none" stroke="#60a5fa" stroke-width="2.5"/>
+<path d="M 120 352 l 12 -6 v 12 z" fill="#60a5fa"/>
+<rect x="211" y="328" width="98" height="22" rx="4" fill="#0b1224"/>
+<text x="260.0" y="343" font-size="15" fill="#60a5fa" text-anchor="middle">acknowledge</text>
+<polyline points="400,398 680,398" fill="none" stroke="#c084fc" stroke-width="2.5"/>
+<path d="M 680 398 l -12 -6 v 12 z" fill="#c084fc"/>
+<rect x="472" y="374" width="137" height="22" rx="4" fill="#0b1224"/>
+<text x="540.0" y="389" font-size="15" fill="#c084fc" text-anchor="middle">callback($event)</text>
+<rect x="288" y="424" width="224" height="34" rx="10" fill="#111c36" stroke="#60a5fa" stroke-width="1.5"/>
+<text x="400.0" y="447.0" font-size="14" fill="#f8fafc" text-anchor="middle">then send the webhook, if set</text>
+<rect x="14" y="480" width="772" height="32" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+<text x="400.0" y="502.0" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">Repeats until the timeout, return false, or stopEventMonitoring()</text>
+<polyline points="400,552 120,552" fill="none" stroke="#60a5fa" stroke-width="2.5"/>
+<path d="M 120 552 l 12 -6 v 12 z" fill="#60a5fa"/>
+<rect x="211" y="528" width="98" height="22" rx="4" fill="#0b1224"/>
+<text x="260.0" y="543" font-size="15" fill="#60a5fa" text-anchor="middle">unsubscribe</text>
+</svg>

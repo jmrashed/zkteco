@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="470" viewBox="0 0 800 470" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<rect width="800" height="470" fill="#0b1224"/>
+<text x="400.0" y="38" font-size="24" fill="#f8fafc" text-anchor="middle" font-weight="700">Two ways to get data from a device</text>
+<rect x="10" y="62" width="780" height="188" rx="12" fill="none" stroke="#334155" stroke-width="1.5"/>
+<text x="28" y="92" font-size="18" fill="#4ade80" text-anchor="start" font-weight="700">A. Your server can reach the device</text>
+<rect x="10" y="270" width="780" height="188" rx="12" fill="none" stroke="#334155" stroke-width="1.5"/>
+<text x="28" y="300" font-size="18" fill="#c084fc" text-anchor="start" font-weight="700">B. The device sends to your server (ADMS)</text>
+<rect x="28" y="120" width="160" height="92" rx="10" fill="#111c36" stroke="#4ade80" stroke-width="1.5"/>
+<text x="108.0" y="160.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">ZKTeco device</text>
+<text x="108.0" y="183.5" font-size="15" fill="#cbd5e1" text-anchor="middle">port 4370</text>
+<rect x="318" y="120" width="200" height="92" rx="10" fill="#111c36" stroke="#4ade80" stroke-width="1.5"/>
+<text x="418.0" y="149.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Your PHP app</text>
+<text x="418.0" y="172.0" font-size="15" fill="#cbd5e1" text-anchor="middle">jmrashed/zkteco</text>
+<text x="418.0" y="195.0" font-size="15" fill="#cbd5e1" text-anchor="middle">connect, read, listen</text>
+<rect x="630" y="120" width="142" height="92" rx="10" fill="#111c36" stroke="#60a5fa" stroke-width="1.5"/>
+<text x="701.0" y="160.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Your system</text>
+<text x="701.0" y="183.5" font-size="15" fill="#cbd5e1" text-anchor="middle">API or database</text>
+<polyline points="188,166 318,166" fill="none" stroke="#4ade80" stroke-width="2.5"/>
+<path d="M 318 166 l -12 -6 v 12 z" fill="#4ade80"/>
+<path d="M 188 166 l 12 -6 v 12 z" fill="#4ade80"/>
+<rect x="208" y="137" width="90" height="22" rx="4" fill="#0b1224"/>
+<text x="253" y="152" font-size="15" fill="#4ade80" text-anchor="middle">UDP or TCP</text>
+<polyline points="518,166 630,166" fill="none" stroke="#60a5fa" stroke-width="2.5"/>
+<path d="M 630 166 l -12 -6 v 12 z" fill="#60a5fa"/>
+<rect x="548" y="137" width="51" height="22" rx="4" fill="#0b1224"/>
+<text x="574" y="152" font-size="15" fill="#60a5fa" text-anchor="middle">sync,</text>
+<rect x="537" y="177" width="74" height="22" rx="4" fill="#0b1224"/>
+<text x="574" y="192" font-size="15" fill="#60a5fa" text-anchor="middle">webhooks</text>
+<text x="400" y="236" font-size="14" fill="#cbd5e1" text-anchor="middle" font-family="Consolas, monospace">postAttendance()  ·  startEventMonitoring()  ·  WebhookDispatcher</text>
+<rect x="28" y="328" width="160" height="92" rx="10" fill="#111c36" stroke="#c084fc" stroke-width="1.5"/>
+<text x="108.0" y="357.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">ZKTeco device</text>
+<text x="108.0" y="380.0" font-size="15" fill="#cbd5e1" text-anchor="middle">&quot;Cloud Server&quot;</text>
+<text x="108.0" y="403.0" font-size="15" fill="#cbd5e1" text-anchor="middle">setting</text>
+<rect x="318" y="328" width="200" height="92" rx="10" fill="#111c36" stroke="#c084fc" stroke-width="1.5"/>
+<text x="418.0" y="357.0" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Your web server</text>
+<text x="418.0" y="380.0" font-size="15" fill="#cbd5e1" text-anchor="middle">AdmsServer</text>
+<text x="418.0" y="403.0" font-size="15" fill="#cbd5e1" text-anchor="middle">serial allow list</text>
+<rect x="630" y="328" width="142" height="92" rx="10" fill="#111c36" stroke="#60a5fa" stroke-width="1.5"/>
+<text x="701.0" y="368.5" font-size="17" fill="#f8fafc" text-anchor="middle" font-weight="700">Your system</text>
+<text x="701.0" y="391.5" font-size="15" fill="#cbd5e1" text-anchor="middle">API or database</text>
+<polyline points="188,374 318,374" fill="none" stroke="#c084fc" stroke-width="2.5"/>
+<path d="M 318 374 l -12 -6 v 12 z" fill="#c084fc"/>
+<rect x="231" y="345" width="43" height="22" rx="4" fill="#0b1224"/>
+<text x="253" y="360" font-size="15" fill="#c084fc" text-anchor="middle">HTTP</text>
+<rect x="209" y="385" width="88" height="22" rx="4" fill="#0b1224"/>
+<text x="253" y="400" font-size="15" fill="#c084fc" text-anchor="middle" font-family="Consolas, monospace">/iclock/*</text>
+<polyline points="518,374 630,374" fill="none" stroke="#60a5fa" stroke-width="2.5"/>
+<path d="M 630 374 l -12 -6 v 12 z" fill="#60a5fa"/>
+<rect x="529" y="345" width="90" height="22" rx="4" fill="#0b1224"/>
+<text x="574" y="360" font-size="15" fill="#60a5fa" text-anchor="middle">callbacks,</text>
+<rect x="537" y="385" width="74" height="22" rx="4" fill="#0b1224"/>
+<text x="574" y="400" font-size="15" fill="#60a5fa" text-anchor="middle">webhooks</text>
+<text x="400" y="444" font-size="15" fill="#cbd5e1" text-anchor="middle">The device starts every request. Replies carry your queued commands.</text>
+</svg>
